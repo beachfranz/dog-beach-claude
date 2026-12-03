@@ -1076,9 +1076,13 @@
   let userLng = null;
   let locationLabel = '';
 
-  let wants = restoreWantsFromUrlOrStorage();
-  let amenityFilters = restoreAmenitiesFromStorage();
-  let distanceFilterMi = restoreDistanceFromStorage();
+  // Demo always opens on fixed defaults (both beach kinds, no parks, no
+  // amenity filters, 10 mi) and never reads or writes the visitor's saved
+  // find.html prefs — the two pages share localStorage keys.
+  let wants = DEMO_MODE ? new Set(['off_leash_beach', 'on_leash_beach'])
+                        : restoreWantsFromUrlOrStorage();
+  let amenityFilters = DEMO_MODE ? new Set() : restoreAmenitiesFromStorage();
+  let distanceFilterMi = DEMO_MODE ? 10 : restoreDistanceFromStorage();
   let searchQuery = '';
   // Search mode: when a query is active, results come from a server-side
   // name search across the FULL catalog (overriding the leash/amenity/
@@ -1093,6 +1097,12 @@
   // return visitor lands back on their last pick.
   const DAY_KEY = 'find.selectedDay';
   let selectedDay = (() => {
+    // Demo opens on tomorrow (same tz + offset as buildDayList's first
+    // forward pill).
+    if (DEMO_MODE) {
+      return new Date(Date.now() + 86400000)
+        .toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+    }
     try {
       const stored = localStorage.getItem(DAY_KEY);
       if (stored === 'now') return 'now';
@@ -1159,6 +1169,7 @@
   }
 
   function persistWants() {
+    if (DEMO_MODE) return;
     try { localStorage.setItem(WANTS_KEY, [...wants].join(',')); } catch {}
     try {
       const url = new URL(window.location.href);
@@ -1168,9 +1179,11 @@
     } catch {}
   }
   function persistAmenities() {
+    if (DEMO_MODE) return;
     try { localStorage.setItem(AMENS_KEY, [...amenityFilters].join(',')); } catch {}
   }
   function persistDistance() {
+    if (DEMO_MODE) return;
     try { localStorage.setItem(DIST_KEY, String(distanceFilterMi)); } catch {}
   }
 
@@ -2746,7 +2759,7 @@
   async function onDayPick(dayId) {
     if (dayId === selectedDay) return;
     selectedDay = dayId;
-    try { localStorage.setItem(DAY_KEY, dayId); } catch {}
+    if (!DEMO_MODE) { try { localStorage.setItem(DAY_KEY, dayId); } catch {} }
     renderDayPills();
     // Hide the "Now at you" strip when the user is looking at a future
     // day — that widget is about live conditions at the user's location.

@@ -2171,7 +2171,13 @@
       if (c.kind === 'dog_park') return c.rankScore ?? 60;
       return c.rankScore != null ? c.rankScore : 0;
     };
+    // Demo: off-leash beaches always rank first (then score, then distance).
+    const isOffLeashBeach = c => c.kind === 'beach' && c.hasOffLeash;
     const cmp = (a, b) => {
+      if (DEMO_MODE) {
+        const oa = isOffLeashBeach(a), ob = isOffLeashBeach(b);
+        if (oa !== ob) return oa ? -1 : 1;
+      }
       const sa = sortKey(a), sb = sortKey(b);
       if (sb !== sa) return sb - sa;
       const da = a.distanceMi ?? Infinity;

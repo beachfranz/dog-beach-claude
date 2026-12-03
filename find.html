@@ -1993,6 +1993,8 @@
       lat: parseFloat(dp.lat),
       lng: parseFloat(dp.lon),
       distanceMi: dp.distance_miles ?? null,
+      // Curated hero photo from nearest_dog_parks (restored 20261203a).
+      heroThumbUrl: dp.hero_thumb_url || dp.hero_image_url || null,
       score: null,
       rankScore: null,
       bestWindow: dp.hours_text

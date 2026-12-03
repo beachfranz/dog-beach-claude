@@ -1,0 +1,3045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find a Beach — Dog Beach Scout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/chat.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin="">
+<style>
+  /* ── Tokens — matched to index.html (sea fog / marine navy POV) ─── */
+  :root {
+    --bg:           #eef4f8;
+    --surface:      #f4f5f7;
+    --card:         #ffffff;
+    --card-sunk:    #f5f9fc;
+    --text:         #0f2742;
+    --text-muted:   #5b6b7d;
+    --text-dim:     #94a3b8;
+    --border:       #d1dde8;
+    --border-soft:  #e2ecf3;
+    --accent:       #0369a1;
+    --accent-soft:  rgba(3,105,161,0.10);
+    --green:        #15803d;
+    --green-soft:   rgba(21,128,61,0.13);
+    --amber:        #b45309;
+    --amber-soft:   rgba(180,83,9,0.16);
+    --red:          #9f1239;
+    --red-soft:     rgba(159,18,57,0.13);
+    --advisory:     #0369a1;
+    --advisory-soft:rgba(3,105,161,0.10);
+    --radius:       14px;
+    --radius-sm:    10px;
+    --radius-xs:    6px;
+    --shadow-sm:    0 1px 2px rgba(15,39,66,0.04);
+    --shadow-md:    0 6px 18px rgba(15,39,66,0.08);
+    --shadow-lg:    0 18px 40px rgba(15,39,66,0.14);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 0 80px;
+    min-height: 100vh;
+  }
+
+  /* ── Hero ───────────────────────────────────────────────────────── */
+  header.hero {
+    padding: 20px 18px 14px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .wordmark {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none; color: var(--text);
+    flex: 1; min-width: 0;
+  }
+  .wordmark-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    cursor: pointer; flex-shrink: 0;
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--accent-soft);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .wordmark-avatar:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(29,78,216,0.30);
+  }
+  .wordmark-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px; font-weight: 500;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--text-muted);
+    line-height: 1.2;
+  }
+  .wordmark-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 17px; font-weight: 700; color: var(--text);
+    line-height: 1.1;
+  }
+  .close-btn {
+    color: var(--text-muted); text-decoration: none;
+    font-size: 20px; line-height: 1;
+    padding: 6px 8px; border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .close-btn:hover { background: var(--bg); color: var(--text); }
+
+  /* ── Page heading band ──────────────────────────────────────────── */
+  .page-band {
+    padding: 18px 18px 6px;
+  }
+  .page-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px; font-weight: 500;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .page-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 30px; font-weight: 700;
+    letter-spacing: -0.02em; line-height: 1.05;
+    color: var(--text);
+    margin: 0;
+  }
+  .page-title em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  /* ── Search + filters strip ─────────────────────────────────────── */
+  .search-strip {
+    margin: 12px 14px 8px;
+    padding: 12px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .search-bar {
+    position: relative;
+    display: flex; align-items: center;
+  }
+  .search-bar svg.search-icon {
+    position: absolute;
+    left: 11px;
+    width: 16px; height: 16px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-input {
+    flex: 1;
+    padding: 11px 14px 11px 36px;
+    background: var(--card-sunk);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font: 500 14px/1.2 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+  .search-input::placeholder { color: var(--text-dim); font-weight: 400; }
+  .search-input:focus {
+    background: var(--card);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .search-clear {
+    position: absolute; right: 4px;
+    background: transparent; border: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%; cursor: pointer;
+    color: var(--text-muted); font-size: 16px;
+    display: none;
+  }
+  .search-clear:hover { background: var(--bg); color: var(--text); }
+  .search-clear.visible { display: inline-flex; align-items: center; justify-content: center; }
+
+  /* ── Day pills (NOW + 7-day forecast) ───────────────────────────── */
+  .day-pills {
+    margin: 8px 14px 0;
+    padding: 8px 4px;
+    display: flex; gap: 6px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .day-pills::-webkit-scrollbar { display: none; }
+  .day-pill {
+    flex: 0 0 auto;
+    display: inline-flex; flex-direction: column;
+    align-items: center; gap: 1px;
+    min-width: 48px;
+    padding: 7px 10px 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.12s;
+    scroll-snap-align: start;
+    font-family: 'DM Mono', monospace;
+  }
+  .day-pill:hover { background: var(--bg); border-color: var(--text-dim); color: var(--text); }
+  .day-pill .day-pill-label {
+    font-size: 10.5px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    line-height: 1;
+  }
+  .day-pill .day-pill-num {
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px; font-weight: 700; color: var(--text);
+    line-height: 1.05; letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-pill.active {
+    background: var(--advisory);
+    border-color: var(--advisory);
+    color: white;
+  }
+  .day-pill.active .day-pill-num { color: white; }
+  .day-pill.active .day-pill-label { color: rgba(255,255,255,0.85); }
+  .day-pill.now-pill .day-pill-num::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 5px;
+    transform: translateY(-2px);
+    animation: nowDot 1.8s ease-in-out infinite;
+  }
+  .day-pill.now-pill.active .day-pill-num::before {
+    background: #fde68a;
+    box-shadow: 0 0 6px rgba(253,230,138,0.8);
+  }
+  @keyframes nowDot {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.4; }
+  }
+
+  .filter-row {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 10px;
+  }
+  .filter-row-section {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    align-items: center;
+  }
+  .filter-divider {
+    width: 1px; height: 22px;
+    background: var(--border);
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    font: 600 12.5px/1 'DM Sans', sans-serif;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip:hover { background: var(--bg); border-color: var(--text-dim); }
+  .chip.active {
+    background: var(--text);
+    color: white;
+    border-color: var(--text);
+  }
+  .chip.active:hover { background: #1e3a5f; }
+  .chip .chip-icon { font-size: 13px; line-height: 1; }
+
+  /* Amenity chip variant — softer when active so they don't compete
+   * with want-chips visually. Want-chips dominate; amenity-chips refine. */
+  .chip.chip-amenity.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .chip.chip-amenity.active:hover { background: rgba(29,78,216,0.16); }
+
+  .meta-row {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 10px; margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-soft);
+    font-size: 12.5px; color: var(--text-muted);
+  }
+  .meta-row .meta-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px; font-weight: 500;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .meta-select {
+    padding: 5px 8px; border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: var(--card);
+    font: 500 12.5px/1 'DM Sans', sans-serif;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .meta-select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  .loc-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-left: auto;
+    padding: 4px 10px 4px 8px;
+    background: var(--card-sunk);
+    border-radius: 999px;
+    font-size: 12.5px; color: var(--text);
+    font-weight: 500;
+    max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .loc-pill-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+    animation: locPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes locPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0.55); }
+    60%      { box-shadow: 0 0 0 6px rgba(22,163,74,0);   }
+  }
+  .loc-pill-text {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .loc-link {
+    color: var(--accent); font-size: 12px; font-weight: 600;
+    background: transparent; border: 0; cursor: pointer;
+    padding: 4px 6px; border-radius: 4px;
+    font-family: inherit;
+  }
+  .loc-link:hover { background: var(--accent-soft); }
+
+  /* Demo mode: no search box, no location changer. */
+  body.demo .search-bar,
+  body.demo #loc-link { display: none; }
+
+  .zip-input {
+    width: 110px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: var(--card);
+    font: 500 13px/1.2 'DM Mono', monospace;
+    color: var(--text);
+    outline: none;
+  }
+  .zip-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  /* ── Map block — beach.html parity (200px fixed, contained) ─────── */
+  .map-wrap {
+    margin: 6px 14px 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+  #map {
+    height: 200px;
+    width: 100%;
+    background: #d9e7f0;
+  }
+  /* Custom Leaflet pin — score disc */
+  .pin {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    font-size: 12.5px; line-height: 1;
+    box-shadow: 0 2px 4px rgba(15,39,66,0.25), 0 0 0 3px rgba(255,255,255,0.95);
+    transform: translateY(-2px);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    font-variant-numeric: tabular-nums;
+  }
+  .pin:hover {
+    transform: translateY(-4px) scale(1.08);
+    box-shadow: 0 6px 12px rgba(15,39,66,0.32), 0 0 0 3px rgba(255,255,255,1);
+  }
+  .pin.pin-active {
+    transform: translateY(-4px) scale(1.16);
+    box-shadow: 0 8px 16px rgba(15,39,66,0.34), 0 0 0 4px white, 0 0 0 6px var(--accent);
+    z-index: 800 !important;
+  }
+  .pin-go     { background: var(--green); }
+  .pin-mid    { background: var(--amber); }
+  .pin-low    { background: var(--red); }
+  .pin-unk    { background: var(--text-dim); }
+  .pin-park   { background: var(--accent); }
+  .pin-park::after {
+    content: '★';
+    font-size: 11px;
+    margin-left: 1px;
+  }
+  .pin-park .pin-park-score { display: none; }
+  .pin-user {
+    width: 22px; height: 22px;
+    background: var(--advisory);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px white, 0 0 0 6px rgba(3,105,161,0.45);
+    animation: userPulse 2.4s ease-out infinite;
+  }
+  @keyframes userPulse {
+    0%, 100% { box-shadow: 0 0 0 4px white, 0 0 0 6px rgba(3,105,161,0.45); }
+    50%      { box-shadow: 0 0 0 4px white, 0 0 0 12px rgba(3,105,161,0); }
+  }
+
+  /* ── "Now at you" weather strip ─────────────────────────────────── */
+  /* ── Walk-from-here band — own band above the result list, but
+   *    visually a result-card so the user recognizes it instantly.
+   *    Subtle accent-tinted background distinguishes it as a hero
+   *    "you are here" card vs the destination cards below. */
+  .now-strip {
+    margin: 14px 14px 4px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(3,105,161,0.06) 0%, rgba(3,105,161,0.03) 100%);
+    border: 1px solid rgba(3,105,161,0.22);
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    gap: 14px;
+    align-items: center;
+    text-decoration: none; color: inherit;
+    transition: background 0.15s, border-color 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .now-strip.now-loading { opacity: 0.6; }
+  .now-strip:hover {
+    background: linear-gradient(135deg, rgba(3,105,161,0.10) 0%, rgba(3,105,161,0.05) 100%);
+    border-color: rgba(3,105,161,0.32);
+  }
+
+  /* Mini-map thumb — locked Leaflet container at the user's lat/lng.
+   * Same dimensions as result-card thumbs so the cluster visual mass
+   * lines up. Placeholder when geolocation hasn't resolved yet. */
+  .now-thumb {
+    width: 60px; height: 60px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--card-sunk);
+    position: relative;
+  }
+  .now-thumb.no-loc::after {
+    content: '📍';
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    opacity: 0.35;
+  }
+  /* Leaflet inside the locked thumb: kill controls, kill attribution */
+  .now-thumb .leaflet-control-container { display: none; }
+  .now-thumb .leaflet-container {
+    background: var(--card-sunk);
+    cursor: pointer;
+  }
+
+  /* The 'Walk from here' name + window + locationLabel uses the same
+   * .result-name-row class as beach cards — styles already defined. */
+  .now-strip .result-info { color: var(--text-muted); }
+  .now-strip .now-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Ask-Scout pill (static; opens chat on click) ───────────────── */
+  .scout-blurb {
+    margin: 10px 14px 4px;
+    padding: 10px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    border-left: 3px solid var(--accent);
+    font-size: 14px; line-height: 1.4;
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    min-height: 36px;
+    display: flex; align-items: center;
+  }
+  .scout-blurb:hover { background: #fbfcfe; }
+  .scout-blurb:active { transform: translateY(1px); }
+
+  /* ── Result list ────────────────────────────────────────────────── */
+  .results-head {
+    margin: 18px 18px 8px;
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px;
+  }
+  .results-head h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 17px; font-weight: 700;
+    color: var(--text);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .results-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--text-muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-list {
+    display: flex; flex-direction: column; gap: 8px;
+    margin: 0 14px;
+  }
+
+  /* ── Result card — index.html aesthetic ──────────────────────────
+   * 4-col grid: hero thumb | left cluster (mono score + weather) |
+   * body (name·window·mileage / warns / chips) | end (#rank + chev).
+   * Status-tinted via left border (matches index's .day-card
+   * status-* pattern). */
+  .result-card {
+    background: var(--card-sunk);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    gap: 14px;
+    align-items: center;
+    cursor: pointer;
+    text-decoration: none; color: inherit;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    position: relative;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Hero thumb tile — left of score. Square + rounded; mirrors the
+   * thumb sizing of the score cluster's visual mass. Empty-state
+   * placeholder when no photo so cards stay aligned. */
+  .result-thumb {
+    width: 60px; height: 60px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--card-sunk);
+    position: relative;
+  }
+  .result-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .result-thumb.no-photo::after {
+    content: '🐾';
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    opacity: 0.35;
+  }
+  .result-card.tone-go       { border-left: 3px solid var(--green); }
+  .result-card.tone-mid      { border-left: 3px solid var(--amber); }
+  .result-card.tone-low      { border-left: 3px solid var(--red); }
+  .result-card.tone-park     { border-left: 3px solid var(--accent); }
+  .result-card:hover {
+    background: var(--card);
+    border-color: var(--text-dim);
+  }
+  .result-card.tone-go:hover   { border-left-color: var(--green); }
+  .result-card.tone-mid:hover  { border-left-color: var(--amber); }
+  .result-card.tone-low:hover  { border-left-color: var(--red); }
+  .result-card.tone-park:hover { border-left-color: var(--accent); }
+  .result-card:active { transform: scale(0.997); }
+  .result-card.highlight {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    animation: highlightPulse 1.6s ease-out;
+  }
+  @keyframes highlightPulse {
+    0%   { box-shadow: 0 0 0 0   var(--accent-soft); }
+    40%  { box-shadow: 0 0 0 14px rgba(3,105,161,0); }
+    100% { box-shadow: 0 0 0 3px var(--accent-soft); }
+  }
+
+  /* Tier-4 (no dogs) — render muted so famous-but-prohibited beaches
+   * stay discoverable without being mistaken for a recommendation. */
+  .result-card.tier-4_no_dogs {
+    background: var(--card-sunk);
+    filter: grayscale(0.6);
+    opacity: 0.78;
+  }
+  .result-card.tier-4_no_dogs:hover { opacity: 1; filter: grayscale(0.25); }
+
+  /* Left cluster — inline mono score + weather emoji */
+  .result-left {
+    display: flex; align-items: center; gap: 10px;
+    flex-shrink: 0;
+    min-width: 64px;
+  }
+  .score-inline {
+    font-family: 'DM Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--text-dim);
+  }
+  .score-inline.tone-go     { color: var(--green); }
+  .score-inline.tone-mid    { color: var(--amber); }
+  .score-inline.tone-low    { color: var(--red); }
+  .score-inline.tone-unk    { color: var(--text-dim); }
+  .score-inline.tone-park   { color: var(--accent); font-size: 22px; }
+  .weather-emoji {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  /* Body — name+window row / distance+warns / chip row */
+  .result-body {
+    min-width: 0;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  /* Beach name + window time inline; same font + size per Franz */
+  .result-name-row {
+    display: flex; align-items: baseline; flex-wrap: wrap;
+    gap: 6px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--text);
+    line-height: 1.2;
+    min-width: 0;
+  }
+  .result-name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex-shrink: 1; min-width: 0;
+  }
+  .result-name-sep {
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  /* Leash-rule glyph next to the beach name: 🐾 off-leash, 🦮 on-leash,
+   * 🚫 not-allowed. Mirrors beach.html's amenity-tile badge. Mixed
+   * beaches render both 🐾🦮. */
+  .result-leash {
+    flex-shrink: 0;
+    line-height: 1;
+    margin-left: 2px;
+  }
+  .result-window         { flex-shrink: 0; color: var(--text); }
+  .result-window.tone-go   { color: var(--green); }
+  .result-window.tone-mid  { color: var(--amber); }
+  .result-window.tone-low  { color: var(--red); }
+  .result-window.tone-unk  { color: var(--text-dim); }
+  /* Mileage sits inline with name + window. Same Outfit 16/600 as
+   * its row neighbors but charcoal so it reads as supporting info,
+   * not a primary signal. */
+  .result-mileage {
+    flex-shrink: 0;
+    color: #3a4555;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  /* Distance + warns row */
+  .result-info {
+    display: flex; flex-wrap: wrap;
+    gap: 4px 8px;
+    font-family: 'DM Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .result-info .meta-warn {
+    color: var(--red); font-weight: 500;
+  }
+  .result-info .meta-doghours-out {
+    color: var(--red); font-weight: 500;
+  }
+  .result-info .meta-doghours-ok {
+    color: var(--text); font-weight: 500;
+  }
+  .result-info .info-sep {
+    color: var(--text-dim); opacity: 0.6;
+  }
+
+  /* Condition chip row — terminal-style with · separators, status-tinted */
+  .result-chips {
+    display: flex; flex-wrap: wrap;
+    gap: 2px;
+    align-items: center;
+    margin-top: 2px;
+    font-family: 'DM Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .cond-chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    white-space: nowrap;
+  }
+  .cond-chip.chip-go       { color: var(--green); }
+  .cond-chip.chip-advisory { color: var(--advisory); }
+  .cond-chip.chip-caution  { color: var(--amber); }
+  .cond-chip.chip-no_go    { color: var(--red); }
+  .cond-chip-sep {
+    color: var(--text-dim);
+    opacity: 0.6;
+    margin: 0 3px;
+  }
+
+  .amenity-strip {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    margin-top: 2px;
+  }
+  .amenity-strip:empty { display: none; }
+  .amenity-dot {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px 2px 5px;
+    border-radius: 999px;
+    background: var(--card-sunk);
+    font-size: 10.5px; font-weight: 600;
+    color: var(--text-muted);
+    line-height: 1.2;
+  }
+  .amenity-dot.match {
+    background: var(--green-soft);
+    color: #14532d;
+  }
+  .amenity-dot.match .dot-mark { color: var(--green); font-weight: 700; }
+  .amenity-dot.miss {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px dashed var(--border);
+  }
+  .amenity-dot .dot-mark { font-size: 11px; line-height: 1; }
+
+  .result-end {
+    display: flex; flex-direction: column; align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .rank-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .chev {
+    color: var(--text-dim);
+    font-size: 18px; line-height: 1;
+    transition: color 0.15s, transform 0.15s;
+  }
+  .result-card:hover .chev {
+    color: var(--accent);
+    transform: translateX(2px);
+  }
+
+  /* Empty / loading state */
+  .skeleton {
+    height: 86px;
+    border-radius: var(--radius);
+    background: linear-gradient(90deg, var(--card-sunk) 0%, #e8eef5 50%, var(--card-sunk) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .empty-state {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+  .empty-state .empty-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+    opacity: 0.6;
+  }
+  .empty-state .empty-text {
+    font-size: 14px;
+  }
+
+  /* Footer */
+  .footer-note {
+    margin: 24px 18px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px; color: var(--text-dim);
+    text-align: center;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Ask-Scout chat sits above everything on this page ──────────── */
+  /* find.html stacks a Leaflet map (control panes up to ~1000) and the
+     directions sheet (1500/1600) over the listing; chat.css's default
+     299/300 would put the chat panel underneath both. Page-scoped so the
+     other pages keep chat.css's values. */
+  .chat-overlay { z-index: 5000; }
+  .chat-panel   { z-index: 5001; }
+
+  /* ── Directions overlay (reused pattern from prior find.html) ───── */
+  .dir-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15,39,66,0.55);
+    backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 1500;
+  }
+  .dir-overlay.open { opacity: 1; pointer-events: auto; }
+  .dir-sheet {
+    position: fixed;
+    left: 50%; bottom: 0;
+    transform: translate(-50%, 100%);
+    width: 100%; max-width: 720px;
+    background: var(--card);
+    border-radius: 18px 18px 0 0;
+    box-shadow: var(--shadow-lg);
+    padding: 10px 14px 18px;
+    z-index: 1600;
+    transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .dir-sheet.open { transform: translate(-50%, 0); }
+  .dir-handle {
+    width: 44px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 4px auto 12px;
+  }
+  .dir-beach {
+    font-family: 'Outfit', sans-serif;
+    font-size: 17px; font-weight: 700;
+    color: var(--text);
+  }
+  .dir-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; color: var(--text-muted);
+    margin: 2px 0 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  #dir-map {
+    width: 100%; height: 50vh; min-height: 280px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #d9e7f0;
+  }
+  .dir-cancel {
+    margin-top: 12px;
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--text);
+    color: white;
+    border: 0; border-radius: var(--radius-sm);
+    font: 600 14px/1 'DM Sans', sans-serif;
+    cursor: pointer;
+  }
+  .dir-cancel:hover { background: #1e3a5f; }
+
+  /* ── Phone (≤ 600px) ────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .page-band     { padding: 14px 16px 4px; }
+    .page-title    { font-size: 26px; }
+    .search-strip  { margin: 10px 12px 6px; padding: 11px 12px; }
+    .map-wrap      { margin: 6px 12px 0; }
+    #map           { height: 180px; }
+    .now-strip     { margin: 12px 12px 4px; padding: 12px 13px; gap: 10px; }
+    .now-thumb     { width: 52px; height: 52px; border-radius: 8px; }
+    .scout-blurb   { margin: 8px 12px 4px; padding: 10px 14px; font-size: 13.5px; }
+    .results-head  { margin: 16px 16px 6px; }
+    .result-list   { margin: 0 12px; }
+    .result-card   { padding: 12px 13px; gap: 10px; }
+    .result-thumb  { width: 52px; height: 52px; border-radius: 8px; }
+    .result-thumb.no-photo::after { font-size: 18px; }
+    .result-left   { min-width: 56px; gap: 8px; }
+    .score-inline  { font-size: 22px; }
+    .weather-emoji { font-size: 20px; }
+    .result-name-row { font-size: 15px; }
+  }
+
+  /* ── Tablet+ (≥ 760px) ─────────────────────────────────────────── */
+  @media (min-width: 760px) {
+    #map { height: 240px; }
+    .page-title { font-size: 34px; }
+  }
+
+  /* Reduced motion — drop animations users didn't ask for */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    .pin, .result-card:hover, .chev { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="hero">
+    <a href="index.html" class="wordmark">
+      <img src="src/avatar.png" class="wordmark-avatar" onclick="event.preventDefault();toggleChat()" alt="Scout" title="Ask Scout">
+      <span>
+        <div class="wordmark-label">Dog Beach</div>
+        <div class="wordmark-title">Scout</div>
+      </span>
+    </a>
+    <a href="index.html" class="close-btn" title="Close">✕</a>
+  </header>
+
+  <div class="page-band">
+    <div class="page-eyebrow">Discover</div>
+    <h1 class="page-title">Find your <em>beach.</em></h1>
+  </div>
+
+  <section class="search-strip" id="search-strip">
+    <div class="search-bar">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input type="text" class="search-input" id="search-input"
+             placeholder="Beach, park, or city" autocomplete="off">
+      <button class="search-clear" id="search-clear" onclick="clearSearch()" title="Clear">×</button>
+    </div>
+
+    <div class="filter-row" role="group" aria-label="What kind of place">
+      <div class="filter-row-section" id="want-chips">
+        <button type="button" class="chip active" data-want="off_leash_beach">
+          <span class="chip-icon">🐾</span> Off-leash beaches
+        </button>
+        <button type="button" class="chip" data-want="on_leash_beach">
+          <span class="chip-icon">🦮</span> On-leash beaches
+        </button>
+        <button type="button" class="chip active" data-want="dog_park">
+          <span class="chip-icon">★</span> Dog parks
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-row" role="group" aria-label="Amenities">
+      <div class="filter-row-section" id="amenity-chips">
+        <button type="button" class="chip chip-amenity" data-amenity="parking">
+          <span class="chip-icon">🅿️</span> Parking
+        </button>
+        <button type="button" class="chip chip-amenity" data-amenity="restrooms">
+          <span class="chip-icon">🚻</span> Restrooms
+        </button>
+        <button type="button" class="chip chip-amenity" data-amenity="water">
+          <span class="chip-icon">💧</span> Water
+        </button>
+        <button type="button" class="chip chip-amenity" data-amenity="shade">
+          <span class="chip-icon">🌳</span> Shade
+        </button>
+        <button type="button" class="chip chip-amenity" data-amenity="ada">
+          <span class="chip-icon">♿</span> ADA access
+        </button>
+      </div>
+    </div>
+
+    <div class="meta-row">
+      <span class="meta-label">Within</span>
+      <select class="meta-select" id="dist-select" onchange="onDistanceChange(this.value)">
+        <option value="5">5 mi</option>
+        <option value="10" selected>10 mi</option>
+        <option value="25">25 mi</option>
+        <option value="50">50 mi</option>
+        <option value="any">Any</option>
+      </select>
+      <span class="loc-pill" id="loc-pill" title="Your search anchor">
+        <span class="loc-pill-dot"></span>
+        <span class="loc-pill-text" id="loc-pill-text">Detecting…</span>
+      </span>
+      <button class="loc-link" id="loc-link" onclick="onUpdateLocation()">Update</button>
+    </div>
+  </section>
+
+  <nav class="day-pills" id="day-pills" role="tablist" aria-label="Forecast day"></nav>
+
+  <div class="map-wrap">
+    <div id="map" role="application" aria-label="Map of nearby beaches and dog parks"></div>
+  </div>
+
+  <section class="now-strip now-loading" id="now-strip" aria-live="polite">
+    <div class="now-thumb no-loc" id="now-thumb" aria-hidden="true"></div>
+    <div class="result-left">
+      <span class="score-inline tone-unk" id="now-score">—</span>
+      <span class="weather-emoji" id="now-icon">🌤️</span>
+    </div>
+    <div class="result-body">
+      <div class="result-name-row">
+        <span class="result-name">Walk from here</span>
+        <span class="result-name-sep" id="now-window-sep" style="display:none">·</span>
+        <span class="result-window tone-unk" id="now-window-label" style="display:none"></span>
+      </div>
+      <div class="result-info" id="now-info"></div>
+      <div class="result-chips" id="now-chips"></div>
+    </div>
+    <div class="result-end">
+      <span class="now-time" id="now-time">—</span>
+    </div>
+  </section>
+
+  <div class="scout-blurb" id="scout-blurb" onclick="toggleChat()" title="Ask Scout about these picks">Ask Scout about these picks →</div>
+
+  <div class="results-head">
+    <h2 id="results-title">Better picks nearby</h2>
+    <span class="results-count" id="results-count"></span>
+  </div>
+
+  <main class="result-list" id="result-list">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </main>
+
+  <div class="footer-note">Powered by NOAA, Open-Meteo, and a wet nose.</div>
+
+</div>
+
+<div class="dir-overlay" id="dir-overlay" onclick="closeDirections()"></div>
+<div class="dir-sheet" id="dir-sheet" role="dialog" aria-modal="true">
+  <div class="dir-handle"></div>
+  <div class="dir-beach" id="dir-beach"></div>
+  <div class="dir-meta" id="dir-meta"></div>
+  <div id="dir-map"></div>
+  <button class="dir-cancel" onclick="closeDirections()">Close</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""></script>
+<script>
+  // ─── Config ─────────────────────────────────────────────────────────
+  const SUPABASE_URL = 'https://ehlzbwtrsxaaukurekau.supabase.co';
+  const ANON_KEY     = 'sb_publishable_lAg7YdZ3w7S5fN8jgiExKQ_3-KtW3xk';
+
+  const DEFAULT_LAT  = 33.665;   // Huntington Dog Beach fallback
+  const DEFAULT_LNG  = -118.015;
+
+  // demo.html — a fork of find.html with demo mode always on: no search box,
+  // no geolocation, location pinned to ZIP 92646 (Huntington Beach), and only
+  // places that have a hero photo. Does NOT track find.html changes.
+  const DEMO_MODE  = true;
+  const DEMO_LAT   = 33.6687;    // ZIP 92646 centroid (Nominatim)
+  const DEMO_LNG   = -117.9679;
+  const DEMO_LABEL = 'ZIP 92646';
+
+  // Demo pulls a wider pool since photo-less beaches get dropped.
+  const NEAREST_LIMIT = DEMO_MODE ? 60 : 20;
+  // Parks stay at 20: each row runs compute_dog_park_score_v2 (3s anon timeout),
+  // and nearly every OC park has a curated photo.
+  const PARK_LIMIT    = 20;   // geo pool; leash filtered server-side, room for amenity trim
+  const NOGEO_LIMIT   = 50;   // no-geo pool — leash-filtered top-N by score (was RPC default 500)
+  const DISPLAY_LIMIT = 12;
+
+  const LOC_CACHE_KEY = 'dogbeach.user_loc';
+  const LOC_TTL_MS    = 24 * 60 * 60 * 1000;
+  const WANTS_KEY     = 'find.wants';
+  const AMENS_KEY     = 'find.amenities';
+  const DIST_KEY      = 'find.distanceFilterMi';
+
+  // ─── State ──────────────────────────────────────────────────────────
+  let userLat = null;
+  let userLng = null;
+  let locationLabel = '';
+
+  let wants = restoreWantsFromUrlOrStorage();
+  let amenityFilters = restoreAmenitiesFromStorage();
+  let distanceFilterMi = restoreDistanceFromStorage();
+  let searchQuery = '';
+  // Search mode: when a query is active, results come from a server-side
+  // name search across the FULL catalog (overriding the leash/amenity/
+  // distance chips) merged with geocoded-nearby fill. _searchHitFids tags
+  // the name matches so they pin ahead of the nearby results.
+  let searchMode = false;
+  let searchAnchor = null;          // {lat,lng} geocoded from the query, or null
+  let _searchHitFids = new Set();   // 'b:<fid>' / 'p:<fid>' tags for name matches
+
+  // selectedDay = 'now' (live current-hour view) | 'YYYY-MM-DD' (forecast).
+  // NOW is the default; pill is keyboard/persisted to localStorage so a
+  // return visitor lands back on their last pick.
+  const DAY_KEY = 'find.selectedDay';
+  let selectedDay = (() => {
+    try {
+      const stored = localStorage.getItem(DAY_KEY);
+      if (stored === 'now') return 'now';
+      if (stored && /^\d{4}-\d{2}-\d{2}$/.test(stored)) {
+        // Only honor stored date if it's today or future (no time travel)
+        const today = new Date().toLocaleDateString('en-CA');
+        if (stored >= today) return stored;
+      }
+    } catch {}
+    return 'now';
+  })();
+
+  let beachResults = [];      // raw rows from get-beaches-find
+  let dogParkResults = [];    // raw rows from nearest_dog_parks
+  let lastRenderedCards = []; // mixed, ranked, filtered
+
+  let nowAtUser = null;       // result of one-off Open-Meteo on user lat/lng
+
+  let map = null;
+  let pinsLayer = null;
+  let userMarker = null;
+  let activePinId = null;
+
+  // ─── Restore helpers ────────────────────────────────────────────────
+  function restoreWantsFromUrlOrStorage() {
+    const ALL = ['off_leash_beach', 'on_leash_beach', 'dog_park'];
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlWant = params.get('want');
+      if (urlWant) {
+        const set = new Set(urlWant.split(',').filter(w => ALL.includes(w)));
+        if (set.size) return set;
+      }
+      const stored = localStorage.getItem(WANTS_KEY);
+      if (stored) {
+        const set = new Set(stored.split(',').filter(w => ALL.includes(w)));
+        if (set.size) return set;
+      }
+    } catch {}
+    return new Set(['off_leash_beach', 'dog_park']);
+  }
+  function restoreAmenitiesFromStorage() {
+    const ALL = ['parking', 'restrooms', 'water', 'shade', 'ada'];
+    try {
+      const stored = localStorage.getItem(AMENS_KEY);
+      if (stored) {
+        const set = new Set(stored.split(',').filter(a => ALL.includes(a)));
+        return set;
+      }
+    } catch {}
+    return new Set();
+  }
+  function restoreDistanceFromStorage() {
+    try {
+      const urlMi = new URLSearchParams(window.location.search).get('max_mi');
+      if (urlMi === 'any') return 'any';
+      const n = parseFloat(urlMi);
+      if (!Number.isNaN(n) && n > 0) return n;
+      const stored = localStorage.getItem(DIST_KEY);
+      if (stored === 'any') return 'any';
+      const s = parseFloat(stored);
+      return !Number.isNaN(s) && s > 0 ? s : 10;
+    } catch { return 10; }
+  }
+
+  function persistWants() {
+    try { localStorage.setItem(WANTS_KEY, [...wants].join(',')); } catch {}
+    try {
+      const url = new URL(window.location.href);
+      if (wants.size) url.searchParams.set('want', [...wants].join(','));
+      else url.searchParams.delete('want');
+      window.history.replaceState({}, '', url);
+    } catch {}
+  }
+  function persistAmenities() {
+    try { localStorage.setItem(AMENS_KEY, [...amenityFilters].join(',')); } catch {}
+  }
+  function persistDistance() {
+    try { localStorage.setItem(DIST_KEY, String(distanceFilterMi)); } catch {}
+  }
+
+  // ─── Location cache ─────────────────────────────────────────────────
+  function _readCachedLocation() {
+    try {
+      const raw = localStorage.getItem(LOC_CACHE_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!Number.isFinite(obj?.lat) || !Number.isFinite(obj?.lng)) return null;
+      if (typeof obj.ts !== 'number') return null;
+      if (Date.now() - obj.ts > LOC_TTL_MS) return null;
+      return obj;
+    } catch { return null; }
+  }
+  function _saveCachedLocation(lat, lng, label) {
+    try {
+      localStorage.setItem(LOC_CACHE_KEY,
+        JSON.stringify({ lat, lng, label, ts: Date.now() }));
+    } catch {}
+  }
+
+  function setUserLocation(lat, lng, label) {
+    userLat = lat;
+    userLng = lng;
+    if (label) locationLabel = label;
+    document.getElementById('loc-pill-text').textContent =
+      locationLabel || 'Saved location';
+    // Initialize the walk-from-here mini-map as soon as coords resolve,
+    // not gated on the weather fetch coming back.
+    if (typeof ensureWalkThumbMap === 'function') ensureWalkThumbMap();
+  }
+
+  function setLocationLabelText(text) {
+    document.getElementById('loc-pill-text').textContent = text;
+  }
+
+  // ─── Geolocation flow ───────────────────────────────────────────────
+  function hydrateLocationFromCache() {
+    const cached = _readCachedLocation();
+    if (!cached) return false;
+    setUserLocation(cached.lat, cached.lng, cached.label || 'Saved location');
+    return true;
+  }
+
+  function requestGeolocation() {
+    setLocationLabelText('Detecting…');
+    if (!('geolocation' in navigator)) {
+      _fallbackToDefault();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async pos => {
+        const { latitude, longitude } = pos.coords;
+        const name = await reverseGeocode(latitude, longitude).catch(() => 'Your location');
+        setUserLocation(latitude, longitude, name);
+        _saveCachedLocation(latitude, longitude, name);
+        await loadEverything();
+      },
+      () => { showZipInput(); _fallbackToDefault(); },
+      { timeout: 8000, maximumAge: 5 * 60 * 1000 }
+    );
+  }
+
+  function _fallbackToDefault() {
+    setUserLocation(DEFAULT_LAT, DEFAULT_LNG, 'Huntington (default)');
+    loadEverything();
+  }
+
+  function showZipInput() {
+    const link = document.getElementById('loc-link');
+    link.outerHTML = `
+      <input class="zip-input" id="zip-input" type="text" inputmode="numeric"
+             maxlength="5" placeholder="ZIP"
+             oninput="this.value=this.value.replace(/\\D/g,'').slice(0,5)"
+             onkeydown="if(event.key==='Enter')submitZip()">
+      <button class="loc-link" id="zip-go" onclick="submitZip()">Go</button>`;
+  }
+
+  async function submitZip() {
+    const inp = document.getElementById('zip-input');
+    if (!inp || !/^\d{5}$/.test(inp.value)) {
+      if (inp) { inp.placeholder = '5 digits'; inp.style.borderColor = 'var(--red)'; }
+      return;
+    }
+    const zip = inp.value;
+    setLocationLabelText('Looking up ZIP…');
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?postalcode=${zip}&countrycodes=us&format=json&limit=1`,
+        { headers: { 'User-Agent': 'DogBeachScout/1.0' } });
+      const data = await res.json();
+      if (!data[0]) { inp.style.borderColor = 'var(--red)'; return; }
+      const lat = parseFloat(data[0].lat);
+      const lng = parseFloat(data[0].lon);
+      const label = `ZIP ${zip}`;
+      setUserLocation(lat, lng, label);
+      _saveCachedLocation(lat, lng, label);
+      // Restore button shape after success
+      document.getElementById('zip-input').remove();
+      const go = document.getElementById('zip-go');
+      go.outerHTML = `<button class="loc-link" id="loc-link" onclick="onUpdateLocation()">Update</button>`;
+      await loadEverything();
+    } catch {
+      setLocationLabelText('Lookup failed');
+    }
+  }
+
+  async function reverseGeocode(lat, lng) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=10`,
+        { headers: { 'User-Agent': 'DogBeachScout/1.0' } });
+      const data = await res.json();
+      const addr = data?.address ?? {};
+      const city = addr.city || addr.town || addr.village || addr.hamlet || addr.suburb;
+      const state = addr.state ? abbrevState(addr.state) : null;
+      if (city && state) return `${city}, ${state}`;
+      if (city) return city;
+      if (state) return state;
+      return 'Your location';
+    } catch { return 'Your location'; }
+  }
+
+  function abbrevState(name) {
+    const map = {
+      'Alabama':'AL','Alaska':'AK','Arizona':'AZ','Arkansas':'AR','California':'CA',
+      'Colorado':'CO','Connecticut':'CT','Delaware':'DE','Florida':'FL','Georgia':'GA',
+      'Hawaii':'HI','Idaho':'ID','Illinois':'IL','Indiana':'IN','Iowa':'IA','Kansas':'KS',
+      'Kentucky':'KY','Louisiana':'LA','Maine':'ME','Maryland':'MD','Massachusetts':'MA',
+      'Michigan':'MI','Minnesota':'MN','Mississippi':'MS','Missouri':'MO','Montana':'MT',
+      'Nebraska':'NE','Nevada':'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM',
+      'New York':'NY','North Carolina':'NC','North Dakota':'ND','Ohio':'OH','Oklahoma':'OK',
+      'Oregon':'OR','Pennsylvania':'PA','Rhode Island':'RI','South Carolina':'SC',
+      'South Dakota':'SD','Tennessee':'TN','Texas':'TX','Utah':'UT','Vermont':'VT',
+      'Virginia':'VA','Washington':'WA','West Virginia':'WV','Wisconsin':'WI','Wyoming':'WY'
+    };
+    return map[name] || name;
+  }
+
+  function onUpdateLocation() {
+    // Replace the pill with a small picker: either re-request browser geo or
+    // open the ZIP entry directly. We just show the ZIP input — cleaner.
+    showZipInput();
+  }
+
+  // ─── One-off "Now at you" weather ───────────────────────────────────
+  // Read user-location weather via the W2 reference layer:
+  //   1. ensure-user-weather-cell registers the bin-floored cell and
+  //      does a one-shot Open-Meteo fetch when cold ([[weather-grid-
+  //      reference-layer]] / [[grid-consumers-require-cell-warmth-gate]]).
+  //   2. weather_for_point reads the resulting hourly rows.
+  //   3. Compute walkability score per hour, pick best window, render.
+  // NO direct Open-Meteo fallback per the HARD rule — a cold cell that
+  // can't warm shows the loading state until the fn succeeds.
+  let nowHourlyRows = [];   // raw rows from weather_for_point
+  async function loadNowAtUser() {
+    if (userLat == null || userLng == null) return;
+    const strip = document.getElementById('now-strip');
+    strip.classList.add('now-loading');
+    try {
+      const ensureRes = await fetch(
+        `${SUPABASE_URL}/functions/v1/ensure-user-weather-cell`,
+        {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: userLat, lng: userLng }),
+        });
+      const ensure = await ensureRes.json();
+      if (!ensure?.is_warm) {
+        renderWalkFallback('Warming up your neighborhood forecast…');
+        return;
+      }
+      const startISO = new Date().toISOString();
+      const endISO   = new Date(Date.now() + 24 * 3600_000).toISOString();
+      const wfpRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/rpc/weather_for_point`,
+        {
+          method: 'POST',
+          headers: {
+            'apikey':        ANON_KEY,
+            'Authorization': `Bearer ${ANON_KEY}`,
+            'Content-Type':  'application/json',
+          },
+          body: JSON.stringify({
+            p_lat: userLat, p_lng: userLng,
+            p_start_ts: startISO, p_end_ts: endISO,
+          }),
+        });
+      if (!wfpRes.ok) throw new Error(`weather_for_point HTTP ${wfpRes.status}`);
+      nowHourlyRows = (await wfpRes.json()) || [];
+      if (!Array.isArray(nowHourlyRows) || nowHourlyRows.length === 0) {
+        renderWalkFallback('Forecast not ready yet.');
+        return;
+      }
+      // Pick the current/nearest-future hour as "now" for the headline.
+      const nowMs = Date.now();
+      const sorted = [...nowHourlyRows].sort((a, b) =>
+        Math.abs(new Date(a.forecast_ts) - nowMs) - Math.abs(new Date(b.forecast_ts) - nowMs));
+      const nh = sorted[0];
+      nowAtUser = {
+        tempF:    num(nh.temp_air),
+        feelsF:   num(nh.feels_like),
+        windMph:  num(nh.wind_speed),
+        wmoCode:  intOrNull(nh.weather_code),
+        uv:       num(nh.uv_index),
+        precip:   num(nh.precip_mm),
+        timeISO:  nh.forecast_ts,
+        tz:       null,  // not returned by weather_for_point; use beach-local for display
+      };
+      renderNowAtUser();
+    } catch (e) {
+      renderWalkFallback('Forecast unavailable.');
+    } finally {
+      strip.classList.remove('now-loading');
+    }
+  }
+
+  function num(v) {
+    if (v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  function intOrNull(v) {
+    if (v == null) return null;
+    const n = parseInt(v, 10);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function renderNowAtUser() {
+    const strip = document.getElementById('now-strip');
+    strip.classList.remove('now-loading');
+    const n = nowAtUser; if (!n) return;
+
+    // Weather emoji + time
+    document.getElementById('now-icon').textContent = wmoIcon(n.wmoCode);
+    if (n.timeISO) {
+      const dt = new Date(n.timeISO);
+      const fmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      document.getElementById('now-time').textContent = fmt.format(dt);
+    }
+
+    // Mini-map of user location (locked Leaflet — no controls, no drag).
+    ensureWalkThumbMap();
+
+    // ── Walkability score + best walk window ──
+    // walkabilityForRow + pickBestWalkWindow compute over the hourly rows
+    // fetched from weather_for_point.
+    const hourly  = nowHourlyRows.map(walkabilityForRow).sort((a, b) => a.tsMs - b.tsMs);
+    const nowMs   = Date.now();
+    const nowHour = hourly.find(h => h.tsMs >= nowMs - 30 * 60_000) ?? hourly[0];
+    const nowScore = nowHour?.score ?? null;
+
+    // Inline mono score — matches beach result cards.
+    const scoreEl = document.getElementById('now-score');
+    if (nowScore != null) {
+      scoreEl.textContent = nowScore;
+      const tone = nowScore >= 70 ? 'tone-go' : nowScore >= 45 ? 'tone-mid' : 'tone-low';
+      scoreEl.className = `score-inline ${tone}`;
+    } else {
+      scoreEl.textContent = '—';
+      scoreEl.className = 'score-inline tone-unk';
+    }
+
+    // Best window — folds into the name row like beach cards' time.
+    const win = pickBestWalkWindow(hourly, nowMs);
+    const winSep = document.getElementById('now-window-sep');
+    const winLbl = document.getElementById('now-window-label');
+    if (win) {
+      const tone = nowScore != null
+        ? (nowScore >= 70 ? 'tone-go' : nowScore >= 45 ? 'tone-mid' : 'tone-low')
+        : 'tone-unk';
+      winLbl.textContent = win.label;
+      winLbl.className = `result-window ${tone}`;
+      winLbl.style.display = '';
+      winSep.style.display = '';
+    } else {
+      winLbl.style.display = 'none';
+      winSep.style.display = 'none';
+    }
+
+    // Condition chips — temp, wind, UV, asphalt, weather. Use the
+    // current hour's derived values (incl. asphalt computed inline).
+    document.getElementById('now-chips').innerHTML = buildWalkChips(nowHour, n);
+
+    // Info row — location label only (mileage doesn't apply: you ARE here).
+    const infoEl = document.getElementById('now-info');
+    if (locationLabel) {
+      infoEl.innerHTML = `<span class="meta-doghours-ok">📍 ${escapeHtml(locationLabel)}</span>`;
+    } else {
+      infoEl.innerHTML = '';
+    }
+  }
+
+  // Error / loading fallback for the walk-from-here band. Routes a
+  // short message to the info slot so error paths can't NPE on the
+  // renamed structure.
+  function renderWalkFallback(msg) {
+    const strip = document.getElementById('now-strip');
+    if (strip) strip.classList.remove('now-loading');
+    const info = document.getElementById('now-info');
+    if (info) info.textContent = msg;
+    ensureWalkThumbMap();
+  }
+
+  // ── Walk-from-here mini-map ──────────────────────────────────────
+  // Initialized once when userLat/userLng resolve. Locked: no drag, no
+  // scroll-zoom, no controls. Tap re-uses the search-strip ZIP entry.
+  let walkThumbMap = null;
+  function ensureWalkThumbMap() {
+    if (walkThumbMap) return;
+    if (userLat == null || userLng == null) return;
+    const el = document.getElementById('now-thumb');
+    if (!el || typeof L === 'undefined') return;
+    el.classList.remove('no-loc');
+    walkThumbMap = L.map(el, {
+      zoomControl: false, attributionControl: false,
+      dragging: false, scrollWheelZoom: false, touchZoom: false,
+      doubleClickZoom: false, boxZoom: false, keyboard: false,
+      tap: false,
+    }).setView([userLat, userLng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+    }).addTo(walkThumbMap);
+    L.circleMarker([userLat, userLng], {
+      radius: 6, color: '#fff', weight: 2,
+      fillColor: '#0369a1', fillOpacity: 1,
+    }).addTo(walkThumbMap);
+    // Belt-and-suspenders for late-mounting containers
+    requestAnimationFrame(() => walkThumbMap.invalidateSize());
+    setTimeout(() => walkThumbMap.invalidateSize(), 400);
+  }
+
+  // Condition chips for the walk-from-here band. Mirrors beach
+  // buildCondChips shape but drops tide/surf/sand/crowd (irrelevant for
+  // neighborhood walking) and adds asphalt computed from temp_air via
+  // the same formula scoring.ts uses (UV → solar irradiance proxy +
+  // wind cooling). Cloud cover not available here so asphalt is a
+  // worst-case estimate, which is conservative for the warning.
+  function buildWalkChips(h, n) {
+    if (!h) return '';
+    const parts = [];
+    const tempF = h.tempF ?? n?.tempF ?? null;
+    const wind  = h.wind  ?? n?.windMph ?? null;
+    const uv    = h.uv    ?? n?.uv ?? null;
+
+    if (tempF != null) {
+      const st = chipStatus('temp', tempF);
+      parts.push(`<span class="cond-chip chip-${st}">🌡 ${Math.round(tempF)}°</span>`);
+    }
+    if (wind != null) {
+      const st = chipStatus('wind', wind);
+      parts.push(`<span class="cond-chip chip-${st}">💨 ${Math.round(wind)}mph</span>`);
+    }
+    if (uv != null) {
+      const st = chipStatus('uv', uv);
+      parts.push(`<span class="cond-chip chip-${st}">☀ UV${Math.round(uv)}</span>`);
+    }
+    if (h.asphaltF != null) {
+      const st = chipStatus('asphalt', h.asphaltF);
+      if (st) parts.push(`<span class="cond-chip chip-${st}">🛣 Asphalt ${Math.round(h.asphaltF)}°</span>`);
+    }
+    return parts.join('<span class="cond-chip-sep">·</span>');
+  }
+
+  // Worst-case asphalt estimate (cloud cover not in nowHourlyRows).
+  // Matches the formula in supabase/functions/_shared/scoring.ts
+  // estimateSurfaceTemps() with cloudCover=0 (full sun).
+  function estimateAsphaltF(airTempF, uvIndex, windMph, isDay) {
+    if (!isDay || airTempF == null) return null;
+    const irradiance     = Math.max(0, uvIndex ?? 0) * 100;
+    const asphaltHeating = irradiance * 0.05;
+    const windCool       = Math.min(Math.sqrt(Math.max(windMph ?? 0, 0)) * 1.2, 8);
+    return Math.round((airTempF + asphaltHeating - windCool) * 10) / 10;
+  }
+
+  // Per-row walkability: simplified weather-only v2 mirror. Same band
+  // shapes as scoring_config_v2 (temp bell, wind, sky WMO, heat/UV neg,
+  // harsh neg) minus amenities/dog-access/tide/crowd which don't apply
+  // to a generic neighborhood walk. Asphalt added 2026-06-10 — burning
+  // paws on hot sidewalks is the dominant walk-safety signal.
+  function walkabilityForRow(r) {
+    const tempF  = num(r.temp_air);
+    const feelsF = num(r.feels_like) ?? tempF;
+    const wind   = num(r.wind_speed);
+    const uv     = num(r.uv_index);
+    const wmo    = intOrNull(r.weather_code);
+    const precip = num(r.precip_mm);
+    const tsMs   = new Date(r.forecast_ts).getTime();
+    const isDay  = r.is_day === true;
+    const asphaltF = estimateAsphaltF(tempF, uv, wind, isDay);
+
+    // temp_pos: bell around 72°F, ±20° range, max 10
+    const tempPos = tempF == null ? 4
+      : Math.max(0, Math.round(10 * (1 - Math.min(Math.abs(feelsF - 72), 20) / 20)));
+    // wind_pos: 6 at calm, drops 1 per 2 mph, floor 0
+    const windPos = wind == null ? 4 : Math.max(0, 6 - Math.round(wind / 2));
+    // sky_pos: from WMO (mirrors the SQL switch in apply_v2_best_window_bulk)
+    const skyPos = wmoSkyPos(wmo);
+    // heat_uv_neg
+    const uvNeg = uv == null ? 0 : uv >= 11 ? 8 : uv >= 8 ? 5 : uv >= 6 ? 2 : 0;
+    const hotNeg = feelsF == null || feelsF < 90 ? 0
+      : Math.min(4, Math.round((feelsF - 90) * 0.4));
+    // asphalt_neg — burning paws on hot sidewalks: ≥125°F is no-go
+    // (12 pts), ≥115°F is advisory (6 pts).
+    const asphaltNeg = asphaltF == null ? 0
+      : asphaltF >= 125 ? 12 : asphaltF >= 115 ? 6 : 0;
+    // harsh_neg: strong wind, rain, cold
+    const windHarsh = wind == null ? 0 : wind >= 25 ? 8 : wind >= 15 ? 4 : 0;
+    const precipNeg = precip == null ? 0 : precip > 1.5 ? 6 : precip > 0.5 ? 3 : 0;
+    const coldNeg = feelsF == null || feelsF > 50 ? 0
+      : Math.min(6, Math.round((50 - feelsF) * 0.25));
+
+    const positives = Math.min(22, tempPos + windPos + skyPos);
+    const negatives = Math.min(28, uvNeg + hotNeg + asphaltNeg + windHarsh + precipNeg + coldNeg);
+    const score = Math.max(0, Math.min(100, 50 + positives - negatives));
+    return { tsMs, score, tempF, feelsF, wind, uv, asphaltF, wmo, precip, isDay };
+  }
+
+  function wmoSkyPos(code) {
+    if (code == null) return 2;
+    const map = { 0:6, 1:5, 2:4, 3:2, 45:1, 48:0, 51:2, 53:1, 55:0,
+                  56:0, 57:0, 61:1, 63:0, 65:0, 66:0, 67:0, 71:0, 73:0, 75:0, 77:0,
+                  80:1, 81:0, 82:0, 85:0, 86:0, 95:0, 96:0, 99:0 };
+    return map[code] ?? 2;
+  }
+
+  // Best daylight window for walking, biased toward sooner.
+  //
+  // Eligibility: daylight hours from now forward, score ≥ 55 (relaxed
+  // from 65 since daylight filter already excludes the trivially-easy
+  // post-sunset hours that used to dominate).
+  //
+  // Ranking: avg score + soonness bonus. Bonus decays from +8 at "right
+  // now" linearly at -1.5 per hour out, floor 0 by ~5h+. So a window
+  // 4h from now needs to score ≥6 higher than NOW to win — matching
+  // Franz's heuristic: "going on a walk now vs a little nicer in a
+  // couple of hours is a no-brainer."
+  //
+  // Cap at 5h, ties broken by earlier start.
+  function pickBestWalkWindow(hourly, nowMs) {
+    const eligible = hourly.filter(h =>
+      h.isDay === true && h.tsMs >= nowMs - 30 * 60_000 && h.score >= 55);
+    if (eligible.length < 2) return null;
+    const runs = [];
+    let cur = [eligible[0]];
+    for (let i = 1; i < eligible.length; i++) {
+      const dt = eligible[i].tsMs - cur[cur.length - 1].tsMs;
+      if (Math.abs(dt - 3600_000) < 60_000) {
+        cur.push(eligible[i]);
+      } else {
+        if (cur.length >= 2) runs.push(cur);
+        cur = [eligible[i]];
+      }
+    }
+    if (cur.length >= 2) runs.push(cur);
+    if (!runs.length) return null;
+
+    // Soonness bonus: +8 at now, decaying 1.5/hour, floor 0.
+    const soonBonus = startMs => {
+      const hrs = Math.max(0, (startMs - nowMs) / 3600_000);
+      return Math.max(0, 8 - hrs * 1.5);
+    };
+
+    const MAX_LEN = 5;
+    const candidates = [];
+    for (const run of runs) {
+      // For runs longer than the cap, every sliding window IS a
+      // candidate — picking up the soonness bonus means we can't just
+      // pick the highest-sum slice within the run.
+      const sliceLen = Math.min(MAX_LEN, run.length);
+      for (let i = 0; i + sliceLen <= run.length; i++) {
+        const slice = run.slice(i, i + sliceLen);
+        const avg = slice.reduce((s, h) => s + h.score, 0) / slice.length;
+        const rank = avg + soonBonus(slice[0].tsMs);
+        candidates.push({ slice, avg, rank });
+      }
+    }
+    if (!candidates.length) return null;
+    // Sort by rank desc, then earliest start.
+    candidates.sort((a, b) => {
+      if (b.rank !== a.rank) return b.rank - a.rank;
+      return a.slice[0].tsMs - b.slice[0].tsMs;
+    });
+    const best = candidates[0];
+    const startMs = best.slice[0].tsMs;
+    const endMs   = best.slice[best.slice.length - 1].tsMs + 3600_000;
+    return {
+      label: `${fmtClockHour(startMs)}–${fmtClockHour(endMs)}`,
+      startMs, endMs, avg: Math.round(best.avg),
+    };
+  }
+
+  function fmtClockHour(ms) {
+    const d = new Date(ms);
+    return new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: true })
+      .format(d).toLowerCase().replace(/\s/g, '');
+  }
+
+  // Deterministic blurb. Leads with the dominant condition; trailing
+  // sentence is upbeat-but-honest (per [[honest-brand-prefers-candor]]).
+  function walkabilityBlurb(now, hourly, win) {
+    if (!now) return '';
+    const t = now.tempF, f = now.feelsF ?? t, w = now.windMph, uv = now.uv, p = now.precip, wmo = now.wmoCode;
+    const heads = [];
+    if (SEVERE_WMO.has(wmo)) heads.push("Storm's overhead — wait it out.");
+    else if (p != null && p > 1) heads.push("Rain's falling — slip out between bands.");
+    else if (uv != null && uv >= 8) heads.push("Sun's intense — early or late is kinder on paws.");
+    else if (f >= 88) heads.push("Hot one — keep it short, hit the shade.");
+    else if (f <= 38) heads.push("Cold one — bundle up if your dog runs cool.");
+    else if (w != null && w >= 22) heads.push("Wind's up — head out anyway, just hold the leash tight.");
+    else if (wmo === 0) heads.push("Clear and easy — neighborhood walk's a solid pick.");
+    else if (wmo === 1 || wmo === 2) heads.push("Mild sky — comfortable walking weather.");
+    else if (wmo === 3) heads.push("Overcast and calm — good walking light.");
+    else if (wmo === 45 || wmo === 48) heads.push("Fog's in — keep the leash close.");
+    else heads.push("Walkable now — neighborhood is in play.");
+    if (win) {
+      heads.push(`Best stretch looks like ${win.label}.`);
+    }
+    return heads.join(' ');
+  }
+
+  function nowSummary(n) {
+    const wmoLabel = WMO_LABELS[n.wmoCode] || 'Mild';
+    if (n.windMph != null && n.windMph >= 20) return `${wmoLabel}, breezy.`;
+    if (n.tempF != null && n.tempF >= 88) return `${wmoLabel}, hot for paws.`;
+    if (n.tempF != null && n.tempF <= 40) return `${wmoLabel}, chilly.`;
+    return `${wmoLabel}.`;
+  }
+
+  function buildCautionBadges(n) {
+    const out = [];
+    if (n.uv != null && n.uv >= 8) out.push({ sev:'caution', icon:'☀️', text:`High UV (${n.uv.toFixed(1)})` });
+    else if (n.uv != null && n.uv >= 6) out.push({ sev:'advisory', icon:'☀️', text:`UV ${n.uv.toFixed(1)}` });
+    if (n.windMph != null && n.windMph >= 22) out.push({ sev:'caution', icon:'💨', text:`Windy (${Math.round(n.windMph)} mph)` });
+    else if (n.windMph != null && n.windMph >= 15) out.push({ sev:'advisory', icon:'💨', text:`Breezy (${Math.round(n.windMph)} mph)` });
+    if (n.tempF != null && n.tempF >= 90) out.push({ sev:'caution', icon:'🌡️', text:`Hot sand (${Math.round(n.tempF)}°)` });
+    if (n.tempF != null && n.tempF <= 38) out.push({ sev:'advisory', icon:'🥶', text:`Cold (${Math.round(n.tempF)}°)` });
+    if (n.precip != null && n.precip > 0.05) out.push({ sev:'caution', icon:'🌧️', text:'Rain falling' });
+    if (SEVERE_WMO.has(n.wmoCode)) out.push({ sev:'no_go', icon:'⛈️', text:'Severe weather' });
+    return out.map(b =>
+      `<span class="caution-badge sev-${b.sev}"><span class="caution-icon">${b.icon}</span>${b.text}</span>`
+    ).join('');
+  }
+
+  // ─── WMO maps ────────────────────────────────────────────────────────
+  const SEVERE_WMO  = new Set([63,64,65,66,67,71,72,73,74,75,76,77,82,95,96,97,98,99]);
+  const CAUTION_WMO = new Set([45,48,51,53,55,56,57,61,80,81]);
+  const WMO_LABELS = {
+    0:'Clear', 1:'Mostly clear', 2:'Partly cloudy', 3:'Overcast',
+    45:'Fog', 48:'Fog',
+    51:'Light drizzle', 53:'Drizzle', 55:'Heavy drizzle',
+    56:'Freezing drizzle', 57:'Freezing drizzle',
+    61:'Light rain', 63:'Rain', 65:'Heavy rain',
+    66:'Freezing rain', 67:'Freezing rain',
+    71:'Light snow', 73:'Snow', 75:'Heavy snow', 77:'Snow grains',
+    80:'Light showers', 81:'Showers', 82:'Violent showers',
+    95:'Thunderstorm', 96:'Thunderstorm', 99:'Thunderstorm',
+  };
+  function wmoIcon(code) {
+    if (code == null) return '⛅';
+    if (code === 0)              return '☀️';
+    if (code <= 2)               return '⛅';
+    if (code === 3)              return '☁️';
+    if (code <= 48)              return '🌫️';
+    if (code <= 67)              return '🌧️';
+    if (code <= 77)              return '❄️';
+    if (code <= 82)              return '🌧️';
+    return '⛈️';
+  }
+
+  // ─── Fetch beaches + dog parks ──────────────────────────────────────
+  async function loadBeaches() {
+    // selectedDay='now' → today (the RPC will also populate
+    // current_hour_score). selectedDay='YYYY-MM-DD' → that forecast
+    // day; current_hour_score will be null and disc falls back to
+    // composite_score_v3 (peak for that day).
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+    const date = selectedDay === 'now' ? today : selectedDay;
+
+    // Leash ("want") filter is pushed server-side so the fetched pool can be
+    // small. When neither beach-leash want is active (only dog_park), beaches
+    // would all be dropped by matchesWant anyway — skip the fetch entirely.
+    const wantOff = wants.has('off_leash_beach');
+    const wantOn  = wants.has('on_leash_beach');
+    if (!wantOff && !wantOn) { beachResults = []; return; }
+
+    const params = new URLSearchParams({ date, scored: 'false' });
+    params.set('want_off', String(wantOff));
+    params.set('want_on',  String(wantOn));
+    if (userLat != null && userLng != null) {
+      params.set('lat',   String(userLat));
+      params.set('lng',   String(userLng));
+      params.set('limit', String(NEAREST_LIMIT));
+    } else {
+      params.set('limit', String(NOGEO_LIMIT));
+    }
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/functions/v1/get-beaches-find?${params}`,
+        { headers: { 'Authorization': `Bearer ${ANON_KEY}` } });
+      const data = await res.json();
+      beachResults = Array.isArray(data.beaches) ? data.beaches : [];
+    } catch {
+      beachResults = [];
+    }
+  }
+
+  async function loadDogParks() {
+    if (userLat == null || userLng == null) { dogParkResults = []; return; }
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/rpc/nearest_dog_parks`,
+        {
+          method: 'POST',
+          headers: {
+            'apikey':        ANON_KEY,
+            'Authorization': `Bearer ${ANON_KEY}`,
+            'Content-Type':  'application/json',
+          },
+          body: JSON.stringify({
+            p_lat:   userLat,
+            p_lng:   userLng,
+            p_limit: PARK_LIMIT,
+            p_state: null,
+            p_date:  selectedDay === 'now' ? null : selectedDay,
+          }),
+        });
+      if (!res.ok) { dogParkResults = []; return; }
+      const rows = await res.json();
+      dogParkResults = Array.isArray(rows) ? rows : [];
+    } catch {
+      dogParkResults = [];
+    }
+  }
+
+  // ─── Normalize into common card shape ───────────────────────────────
+  // Returns: { kind, id, fid?, location_id?, name, lat, lng, distanceMi,
+  //           score, bestWindow, tone, bacteriaRisk, leashTag, amenities:{has_parking,has_restrooms,has_water,has_shade},
+  //           tier, raw }
+  function normalizeBeach(b) {
+    // Disc semantics:
+    //  NOW pill: prefer current_hour_score (live signal, colored tone);
+    //  fall back to composite_score_v3 (today's peak) when current is
+    //  null — disc renders grey with label "Best" so the user sees the
+    //  beach IS scored, just not for this exact hour (tier-3 limited-
+    //  access at noon, etc.). Truly unscored → "—" with tone-unk.
+    //
+    //  Day pills (TDY / TMW / SAT / ...): always show composite_score_v3
+    //  for that date — "best window" peak. NOW vs TDY would otherwise
+    //  render identically when both query today's date. Disc label
+    //  reads "Best" with tone colored by the peak (these dates have no
+    //  "right now" so the peak IS the headline signal for the day).
+    let score, scoreIsCurrent;
+    if (selectedDay === 'now') {
+      score = b.current_hour_score ?? b.composite_score_v3 ?? null;
+      scoreIsCurrent = b.current_hour_score != null;
+    } else {
+      score = b.composite_score_v3 ?? null;
+      scoreIsCurrent = false;
+    }
+    const rankScore = score;
+    const dMi = b.distance_m != null ? b.distance_m / 1609.34
+              : (userLat != null && b.latitude != null
+                  ? haversine(userLat, userLng, parseFloat(b.latitude), parseFloat(b.longitude))
+                  : null);
+    const tier = b.location_tier ?? 'unknown';
+    // Surf height (marine wave_height_m → ft for display).
+    const surfFt = b.peak_wave_height_m != null
+      ? Number((parseFloat(b.peak_wave_height_m) * 3.28084).toFixed(1))
+      : null;
+    return {
+      kind: 'beach',
+      id: `b:${b.arena_group_id ?? b.location_id}`,
+      fid: b.arena_group_id ?? null,
+      location_id: b.location_id ?? null,
+      name: b.display_name || 'Beach',
+      lat: parseFloat(b.latitude),
+      lng: parseFloat(b.longitude),
+      distanceMi: dMi,
+      score,
+      rankScore,
+      scoreIsCurrent,
+      bestWindow: b.best_window_label || null,
+      // Tone rules:
+      //  NOW + live current_hour_score → colored (live signal)
+      //  NOW + peak fallback           → grey (informational, not "right now")
+      //  Day pill (any future day)     → colored (peak IS the headline)
+      //  Rip Mod/High overrides go/unk → mid (caution). Never downgrades
+      //  an already-mid or low tone. Matches Franz directive: rip risk
+      //  is a safety signal that elevates the card status regardless of
+      //  the composite score.
+      tone: (() => {
+        const baseTone = (selectedDay !== 'now' && score != null) ? scoreTone(score)
+                       : (scoreIsCurrent ? scoreTone(score) : 'unk');
+        const ripBump = b.rip_current_risk === 'High' || b.rip_current_risk === 'Moderate';
+        if (ripBump && (baseTone === 'go' || baseTone === 'unk')) return 'mid';
+        return baseTone;
+      })(),
+      bacteriaRisk: b.bacteria_risk ?? 'none',
+      // NWS-published rip current risk (Low/Moderate/High) for the
+      // coastal forecast zone covering this beach. Sourced from the SRF
+      // text product via wfo_srf_forecast. NULL for inland beaches or
+      // zones without a current-period row.
+      ripCurrentRisk: b.rip_current_risk ?? null,
+      // Hazards: array of {event_type, severity, value} from beach_advisory
+      // (8 categories landed in 20260611e). Frontend maps event_type to
+      // icon + short label via hazardChip(). Sorted severe → moderate
+      // by the RPC. Includes rip_current_risk; render dedupes it.
+      hazards: Array.isArray(b.hazards) ? b.hazards : [],
+      hasOffLeash: b.has_off_leash === true,
+      hasOnLeash:  b.has_on_leash === true,
+      // Condition-chip inputs (mirror index.html's day-card chips,
+      // with UV + sand + asphalt + surf added per 2026-06-10 redesign).
+      // Surface chips only render when peak crosses an advisory band;
+      // surf chip renders for any coastal beach with a marine_grid cell.
+      lowestTideFt: b.lowest_tide_height != null ? parseFloat(b.lowest_tide_height) : null,
+      avgTemp:      b.avg_temp != null           ? parseFloat(b.avg_temp)           : null,
+      avgWind:      b.avg_wind != null           ? parseFloat(b.avg_wind)           : null,
+      avgUv:        b.avg_uv   != null           ? parseFloat(b.avg_uv)             : null,
+      peakSand:     b.peak_sand_temp    != null  ? parseFloat(b.peak_sand_temp)     : null,
+      peakAsphalt:  b.peak_asphalt_temp != null  ? parseFloat(b.peak_asphalt_temp)  : null,
+      surfFt,
+      crowdCategory: b.busyness_category ?? null,
+      weatherIcon:  getWeatherIcon(b.summary_weather, b.weather_code),
+      weatherLabel: getWeatherLabel(b.summary_weather, b.weather_code),
+      // Hero photo from find_beaches RPC (LATERAL pick mirroring the
+      // diverse selector's prefer-dog-first priority). Falls back to
+      // image_url when thumb_url is missing.
+      heroThumbUrl: b.hero_thumb_url || b.hero_image_url || null,
+      // Amenity presence flags — from find_beaches RPC (extended
+      // 2026-06-07 to LEFT JOIN beach_amenities). NULL when the beach
+      // has no amenity row yet; consumer treats NULL as unknown.
+      // has_shade not tracked for beaches — stays undefined.
+      amenities: {
+        parking:   b.has_parking,
+        restrooms: b.has_restrooms,
+        water:     b.has_drinking_water,
+        shade:     undefined,
+        ada:       b.has_disabled_access,
+      },
+      tier,
+      // Dog hour exclusion — when the beach has a prohibited window,
+      // surface a chip so users know WHY current_hour_score is null
+      // (or why the disc shows "Best" grey at this hour). Computed
+      // client-side using the beach's own timezone.
+      dogHours: buildDogHoursChip(b),
+      raw: b,
+    };
+  }
+
+  // Returns { state, label, icon } or null. state ∈
+  // 'always_no' | 'now_prohibited' | 'now_ok_window' | null.
+  //   - always_no       → dogs_allowed='no' (Surfside Beach)
+  //   - now_prohibited  → in the daily prohibition window right now
+  //   - now_ok_window   → outside the prohibition window, but the beach
+  //                       has one (worth telling users the cutoff)
+  //   - null            → no prohibition / not enough data → no chip
+  function buildDogHoursChip(b) {
+    if (b?.dogs_allowed === 'no') {
+      return { state: 'always_no', label: 'Dogs not allowed', icon: '🚫' };
+    }
+    const start = parseHHMM(b?.dogs_prohibited_start);
+    const end   = parseHHMM(b?.dogs_prohibited_end);
+    if (start == null && end == null) return null;
+    const startLbl = start != null ? fmtHourMin(start) : '?';
+    const endLbl   = end   != null ? fmtHourMin(end)   : '?';
+    const label = start != null && end != null
+      ? `Dogs out ${startLbl}–${endLbl}`
+      : (start != null ? `Dogs out after ${startLbl}` : `Dogs out before ${endLbl}`);
+    // For future-day views (selectedDay !== 'now') the "right now in
+    // prohibition" check doesn't apply — surface the chip as informational
+    // (neutral). Only color it red when the user is looking at NOW and
+    // current local time falls inside the prohibition window.
+    if (selectedDay !== 'now') {
+      return { state: 'now_ok_window', label, icon: '🐾' };
+    }
+    const tz = b?.timezone || 'America/Los_Angeles';
+    const nowH = currentLocalHour(tz);
+    let inProhib;
+    if (start != null && end != null) {
+      // Range may wrap midnight (unlikely but possible)
+      if (start <= end) inProhib = nowH >= start && nowH < end;
+      else              inProhib = nowH >= start || nowH < end;
+    } else if (start != null) {
+      inProhib = nowH >= start;
+    } else {
+      inProhib = nowH < end;
+    }
+    return inProhib
+      ? { state: 'now_prohibited', label, icon: '🚫' }
+      : { state: 'now_ok_window',  label, icon: '🐾' };
+  }
+
+  // Parse "HH:MM:SS" → minutes since midnight. Returns null when input
+  // is null / malformed.
+  function parseHHMM(s) {
+    if (!s) return null;
+    const m = String(s).match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    const h = parseInt(m[1], 10);
+    const mi = parseInt(m[2], 10);
+    if (!Number.isFinite(h) || !Number.isFinite(mi)) return null;
+    return h * 60 + mi;
+  }
+
+  // Format minutes-since-midnight → "10am" or "4:30pm".
+  function fmtHourMin(mins) {
+    const h24 = Math.floor(mins / 60);
+    const m   = mins % 60;
+    const ap  = h24 >= 12 ? 'pm' : 'am';
+    const h12 = h24 === 0 ? 12 : h24 > 12 ? h24 - 12 : h24;
+    return m === 0 ? `${h12}${ap}` : `${h12}:${String(m).padStart(2,'0')}${ap}`;
+  }
+
+  // Compare current local time at a TZ to a minutes-since-midnight value.
+  // Returns minutes-since-midnight at that TZ.
+  function currentLocalHour(tz) {
+    // Reuse minutes-since-midnight for the in-prohibition test so we
+    // don't get rounding artifacts at half-hour cutoffs like 16:30.
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(new Date());
+    const h = parseInt(parts.find(p => p.type === 'hour')?.value ?? '0', 10) % 24;
+    const m = parseInt(parts.find(p => p.type === 'minute')?.value ?? '0', 10);
+    return h * 60 + m;
+  }
+
+  function normalizeDogPark(dp) {
+    // Dog parks don't carry a daily composite; score the disc as the
+    // accent-park tone. distance_miles comes from the RPC.
+    return {
+      kind: 'dog_park',
+      id: `p:${dp.fid}`,
+      fid: dp.fid,
+      location_id: null,
+      name: dp.name || 'Unnamed dog park',
+      lat: parseFloat(dp.lat),
+      lng: parseFloat(dp.lon),
+      distanceMi: dp.distance_miles ?? null,
+      // Curated hero photo from nearest_dog_parks (restored 20261203a).
+      heroThumbUrl: dp.hero_thumb_url || dp.hero_image_url || null,
+      score: null,
+      rankScore: null,
+      bestWindow: dp.hours_text
+                  || (dp.hours_open_time && dp.hours_close_time
+                      ? `${dp.hours_open_time}–${dp.hours_close_time}`
+                      : null),
+      tone: 'park',
+      bacteriaRisk: 'none',
+      hasOffLeash: true,
+      hasOnLeash:  false,
+      // Dog-park amenities — from nearest_dog_parks RPC (extended
+      // 2026-06-07 to surface has_shade + picnic_tables + water_play +
+      // agility from dog_park_dog_policy). Parking + restrooms aren't
+      // tracked at the policy layer → undefined → chip filter passes through.
+      amenities: {
+        parking:   undefined,
+        restrooms: undefined,
+        water:     dp.has_drinking_water,
+        shade:     dp.has_shade,
+      },
+      verified: dp.source === 'operator_posted' || dp.source === 'operator_posted_v2',
+      raw: dp,
+    };
+  }
+
+  function scoreTone(s) {
+    if (s == null) return 'unk';
+    if (s >= 70)   return 'go';
+    if (s >= 45)   return 'mid';
+    return 'low';
+  }
+
+  // ─── Filter + rank ──────────────────────────────────────────────────
+  function matchesSearch(card) {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    const name = (card.name || '').toLowerCase();
+    if (name.includes(q)) return true;
+    // Cheap city/region soft-match via raw fields if available
+    const raw = card.raw || {};
+    const blob = [raw.city, raw.county, raw.state, raw.region, raw.address_city]
+      .filter(Boolean).join(' ').toLowerCase();
+    return blob.includes(q);
+  }
+
+  function matchesDistance(card) {
+    if (distanceFilterMi === 'any') return true;
+    if (card.distanceMi == null) return true;
+    return card.distanceMi <= distanceFilterMi;
+  }
+
+  function matchesWant(card) {
+    if (card.kind === 'dog_park') return wants.has('dog_park');
+    // Beach: chip filter is "has the zone I want". Mixed beaches with
+    // BOTH on-leash and off-leash sections qualify for either filter
+    // — a user picking "on-leash" still wants a beach whose on-leash
+    // zone they can use, even if there's also an off-leash zone next
+    // door. Prior logic (`hasOnLeash && !hasOffLeash`) excluded the
+    // mixed case and zeroed out results in mixed-policy regions.
+    // Franz 2026-06-12.
+    const wantOff = wants.has('off_leash_beach');
+    const wantOn  = wants.has('on_leash_beach');
+    if (!wantOff && !wantOn) return false;
+    if (wantOff && wantOn) return card.hasOffLeash || card.hasOnLeash;
+    if (wantOff) return card.hasOffLeash;
+    if (wantOn)  return card.hasOnLeash;
+    return true;
+  }
+
+  // Amenity hard-filter. Selected chip requires amenities[a] === true.
+  // Unknown (undefined/null) passes through — beaches/parks not yet enriched
+  // for this signal aren't punished, they just don't get the green ✓ dot.
+  // Explicit false filters the entity out.
+  //
+  // Why hard not soft: composite_score_v3 ALREADY rewards amenities (the
+  // bulk SQL apply adds +3 for parking, +4 for restrooms, +1 for drinking
+  // water, etc., per 20260606f_apply_v2_best_window_bulk.sql). Soft-blending
+  // here would double-count what the score already says. The chip's job is
+  // "show me only ones with X" — a filter, not a rerank.
+  function matchesAmenities(card) {
+    if (amenityFilters.size === 0) return true;
+    for (const a of amenityFilters) {
+      const v = card.amenities?.[a];
+      if (v === false) return false;
+      // undefined / null → unknown, pass through
+    }
+    return true;
+  }
+
+  // Hide beaches the user can't actually use at the moment they're
+  // looking at. NOW pill → drop beaches currently inside their dog
+  // prohibition window (Newport Municipal etc. between 10am–4:30pm).
+  // 'always_no' beaches (Surfside) drop on every view — they're not
+  // an option any time.
+  // Dog parks always pass (never have prohibition windows).
+  // Per Franz 2026-06-07: "when now is selected, beaches that exclude
+  // dogs during the current hour should be hidden."
+  function matchesDogHoursForView(card) {
+    if (card.kind !== 'beach') return true;
+    const state = card.dogHours?.state;
+    if (state === 'always_no') return false;
+    if (selectedDay === 'now' && state === 'now_prohibited') return false;
+    return true;
+  }
+
+  function buildRanked() {
+    const all = [
+      ...beachResults.map(normalizeBeach),
+      ...dogParkResults.map(normalizeDogPark),
+    ];
+    // Search mode: results are already the server-side name search + nearby
+    // fill. Skip the chip filters entirely (search overrides filters) and
+    // order name matches first, then nearby — each tier by score/distance.
+    if (searchMode) {
+      all.forEach(c => {
+        c._searchHit = _searchHitFids.has(`${c.kind === 'beach' ? 'b' : 'p'}:${c.fid}`);
+      });
+      // Distance-first within each tier: a name-matched beach shouldn't sink
+      // below a far-off dog park just because today's daily score hasn't been
+      // computed yet. Score only breaks distance ties.
+      const sk = c => (c.kind === 'dog_park') ? (c.rankScore ?? 60) : (c.rankScore != null ? c.rankScore : 0);
+      return all.sort((a, b) => {
+        if (a._searchHit !== b._searchHit) return a._searchHit ? -1 : 1;
+        const da = a.distanceMi ?? Infinity, db = b.distanceMi ?? Infinity;
+        if (da !== db) return da - db;
+        return sk(b) - sk(a);
+      });
+    }
+    const filtered = all
+      .filter(matchesWant)
+      .filter(matchesAmenities)
+      .filter(matchesDistance)
+      .filter(matchesDogHoursForView)
+      .filter(matchesSearch)
+      .filter(c => !DEMO_MODE || (!!c.heroThumbUrl && !brokenThumbIds.has(c.id)));
+    if (!filtered.length) return [];
+    // Sort by rankScore (current_hour_score if available, else today's
+    // composite_score_v3 — both already amenity/feature-baked at the SQL
+    // layer). Distance as tiebreaker so an equal-scored closer pick wins.
+    // Dog parks have no composite score — anchor them at 60 (slightly above
+    // neutral) so verified nearby parks can interleave alongside beaches.
+    const sortKey = c => {
+      if (c.kind === 'dog_park') return c.rankScore ?? 60;
+      return c.rankScore != null ? c.rankScore : 0;
+    };
+    const cmp = (a, b) => {
+      const sa = sortKey(a), sb = sortKey(b);
+      if (sb !== sa) return sb - sa;
+      const da = a.distanceMi ?? Infinity;
+      const db = b.distanceMi ?? Infinity;
+      return da - db;
+    };
+    // Min-quota merge: when both a beach chip AND the dog-park chip are
+    // active, reserve up to MIN_DP dog-park slots so a strong beach
+    // pool can't crowd out parks entirely. Was: pure rankScore sort,
+    // which buried dog parks (anchored at 60) under any nearby region
+    // with on-leash beaches scoring 75-93. Reported by Franz 2026-06-07
+    // — "toggle on off-leash beaches and dog parks disappear."
+    const wantsBeach = wants.has('off_leash_beach') || wants.has('on_leash_beach');
+    const wantsPark  = wants.has('dog_park');
+    const MIN_DP = 3;
+    const sortedBeaches = filtered.filter(c => c.kind === 'beach').sort(cmp);
+    const sortedParks   = filtered.filter(c => c.kind === 'dog_park').sort(cmp);
+    if (wantsBeach && wantsPark) {
+      const reservedParks = sortedParks.slice(0, Math.min(MIN_DP, sortedParks.length));
+      const reservedSet = new Set(reservedParks);
+      const remaining = [...sortedBeaches, ...sortedParks]
+        .filter(c => !reservedSet.has(c))
+        .sort(cmp);
+      const fillSlots = Math.max(0, DISPLAY_LIMIT - reservedParks.length);
+      const merged = [...reservedParks, ...remaining.slice(0, fillSlots)];
+      merged.sort(cmp);
+      return merged;
+    }
+    // Single-kind path: plain rank sort
+    return [...filtered].sort(cmp).slice(0, DISPLAY_LIMIT);
+  }
+
+  // ─── Distance helper ────────────────────────────────────────────────
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 3958.8;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.asin(Math.sqrt(a));
+  }
+
+  // Hero thumb failed to load (hotlink-blocked hosts 403). Normal mode shows
+  // the placeholder; demo mode drops the card + pin so every card has a photo.
+  const brokenThumbIds = new Set();
+  function onThumbError(img, cardId) {
+    if (DEMO_MODE) {
+      brokenThumbIds.add(cardId);
+      renderCards();
+      return;
+    }
+    img.parentNode.classList.add('no-photo');
+    img.remove();
+  }
+
+  // ─── Render: result cards ───────────────────────────────────────────
+  function renderCards() {
+    const cards = buildRanked();
+    lastRenderedCards = cards;
+
+    const list = document.getElementById('result-list');
+    const head = document.getElementById('results-count');
+
+    if (!cards.length) {
+      const msg = searchMode
+        ? `No beaches, parks, or places match “${escapeHtml(searchQuery)}”. Try a different name or spelling.`
+        : 'No places match — try widening the radius or unpicking an amenity.';
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">🐾</div>
+          <div class="empty-text">${msg}</div>
+        </div>`;
+      head.textContent = '0 PLACES';
+      renderPins([]);
+      return;
+    }
+
+    head.textContent = `${cards.length} PLACE${cards.length === 1 ? '' : 'S'}`;
+    list.innerHTML = cards.map((c, i) => renderCardHTML(c, i + 1)).join('');
+    list.querySelectorAll('[data-card-id]').forEach(el => {
+      el.addEventListener('click', e => {
+        // Don't navigate when the click was on the dist-link (directions trigger)
+        if (e.target.closest('[data-dir]')) return;
+        const id = el.getAttribute('data-card-id');
+        const card = lastRenderedCards.find(c => c.id === id);
+        if (card) navigateToCard(card);
+      });
+    });
+    list.querySelectorAll('[data-dir]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-dir');
+        const card = lastRenderedCards.find(c => c.id === id);
+        if (card) openDirections(card);
+      });
+    });
+
+    renderPins(cards);
+  }
+
+  function renderCardHTML(c, rank) {
+    const tone = c.tone || 'unk';
+    const toneClass = `tone-${tone}`;
+    const tierClass = c.kind === 'beach' && c.tier ? `tier-${c.tier}` : '';
+
+    // Left cluster — inline mono score + weather emoji. Dog-park
+    // rows use ★ in place of a numeric score; "No data" still gets
+    // the inline em-dash so the column stays aligned.
+    const scoreVal = c.kind === 'dog_park'
+      ? '★'
+      : (c.score != null ? c.score : '—');
+    const scoreInline = `<span class="score-inline ${toneClass}">${scoreVal}</span>`;
+    const weatherInline = c.weatherIcon
+      ? `<span class="weather-emoji" title="${escapeAttr(c.weatherLabel ?? '')}">${c.weatherIcon}</span>`
+      : '';
+
+    // Name + mileage + window time on one line, same Outfit 16/600.
+    // Mileage sits inline (left of window) in charcoal so it reads as
+    // a supporting signal next to the name. Window is status-tinted;
+    // on day-pills colored, on NOW peak-fallback grey.
+    let mileageHtml = '';
+    if (c.distanceMi != null) {
+      mileageHtml = `<span class="result-name-sep">·</span><span class="result-mileage" data-dir="${c.id}">${c.distanceMi.toFixed(1)} mi</span>`;
+    }
+    let windowHtml = '';
+    if (c.bestWindow) {
+      windowHtml = `<span class="result-name-sep">·</span><span class="result-window ${toneClass}">${escapeHtml(c.bestWindow)}</span>`;
+    } else if (c.kind === 'beach' && c.score != null) {
+      windowHtml = `<span class="result-name-sep">·</span><span class="result-window tone-unk">No window</span>`;
+    } else if (c.kind === 'beach' && c.score == null) {
+      // Full-catalog search can surface unscored beaches (scoring_tier='none').
+      // Neutral chip keeps them honest + clickable through to beach.html.
+      windowHtml = `<span class="result-name-sep">·</span><span class="result-window tone-unk">Not scored yet</span>`;
+    }
+
+    // Info row — bacteria + dog-hour warnings only (mileage moved up
+    // to the name row 2026-06-10). Suppressed entirely on clean days.
+    const infoParts = [];
+    if (c.bacteriaRisk === 'high' || c.bacteriaRisk === 'moderate') {
+      infoParts.push(`<span class="meta-warn">⚠ 72h rain advisory</span>`);
+    }
+    if (c?.dogHours) {
+      const cls = c.dogHours.state === 'now_ok_window' ? 'meta-doghours-ok' : 'meta-doghours-out';
+      infoParts.push(`<span class="${cls}">${c.dogHours.icon} ${escapeHtml(c.dogHours.label)}</span>`);
+    }
+    const infoHtml = infoParts.length
+      ? `<div class="result-info">${infoParts.join('<span class="info-sep">·</span>')}</div>`
+      : '';
+
+    // Condition chips — tide·surf·temp·wind·UV·[sand]·[asphalt]·crowd.
+    // Surface caution chips only render when peak crosses advisory.
+    // Dog parks skip the chip row entirely (no daily weather signal).
+    const chipsHtml = c.kind === 'dog_park' ? '' : buildCondChips(c);
+    const chipsBlock = chipsHtml
+      ? `<div class="result-chips">${chipsHtml}</div>`
+      : '';
+
+    const amenityHtml = renderAmenityStrip(c);
+
+    // Leash-rule badge next to the beach name. Mirrors beach.html's
+    // amenity-tile badge vocabulary: 🐾 off-leash, 🦮 on-leash,
+    // 🚫 not-allowed. Mixed beaches (both zones) get both glyphs.
+    // Skipped for dog parks — the ★ already signals "off-leash by
+    // definition", and dog parks set hasOffLeash=true unconditionally
+    // (would be uninformative noise here).
+    let leashHtml = '';
+    if (c.kind === 'beach') {
+      const g = [];
+      let ariaBits = [];
+      if (c.hasOffLeash) { g.push('🐾'); ariaBits.push('off-leash'); }
+      if (c.hasOnLeash)  { g.push('🦮'); ariaBits.push('on-leash'); }
+      if (!c.hasOffLeash && !c.hasOnLeash) {
+        g.push('🚫'); ariaBits.push('dogs not allowed');
+      }
+      if (g.length) {
+        leashHtml = `<span class="result-leash" aria-label="${escapeAttr(ariaBits.join(', '))}">${g.join('')}</span>`;
+      }
+    }
+
+    // Hero thumb tile — placeholder when no photo so card alignment
+    // is consistent across the list.
+    const thumbHtml = c.heroThumbUrl
+      ? `<div class="result-thumb"><img src="${escapeAttr(c.heroThumbUrl)}" alt="" loading="lazy" onerror="onThumbError(this, '${c.id}')"></div>`
+      : `<div class="result-thumb no-photo"></div>`;
+
+    return `
+      <a class="result-card ${toneClass} ${tierClass}"
+         data-card-id="${c.id}"
+         href="${navUrl(c)}"
+         aria-label="${escapeAttr(c.name)} — rank ${rank}">
+        ${thumbHtml}
+        <div class="result-left">
+          ${scoreInline}
+          ${weatherInline}
+        </div>
+        <div class="result-body">
+          <div class="result-name-row">
+            <span class="result-name">${escapeHtml(c.name)}</span>
+            ${leashHtml}
+            ${windowHtml}
+            ${mileageHtml}
+          </div>
+          ${infoHtml}
+          ${chipsBlock}
+          ${amenityHtml}
+        </div>
+        <div class="result-end">
+          <div class="rank-badge">#${rank}</div>
+          <div class="chev">›</div>
+        </div>
+      </a>`;
+  }
+
+  // ── Condition-chip helpers ────────────────────────────────────────
+  // chipStatus mirrors public.v2_signal_status thresholds (same source
+  // of truth as beach-chat's v2StatusFor + the SQL band defs). Keep in
+  // sync when bands change.
+  function chipStatus(signal, v) {
+    if (v == null) return null;
+    switch (signal) {
+      case 'uv':
+        if (v >= 11) return 'no_go';
+        if (v >=  9) return 'caution';
+        if (v >=  6) return 'advisory';
+        return 'go';
+      case 'sand':
+        if (v >= 145) return 'no_go';
+        if (v >= 125) return 'caution';
+        if (v >= 115) return 'advisory';
+        return null;   // chip suppressed below threshold
+      case 'asphalt':
+        if (v >= 125) return 'no_go';
+        if (v >= 115) return 'advisory';
+        return null;
+      case 'tide':
+        if (v >= 7) return 'no_go';
+        if (v >= 5) return 'caution';
+        if (v >= 3) return 'advisory';
+        return 'go';
+      case 'wind':
+        if (v >= 35) return 'no_go';
+        if (v >= 19) return 'caution';
+        if (v >= 13) return 'advisory';
+        return 'go';
+      case 'surf':
+        // v in meters. >2.5m ≈ 8.2ft (overhead+).
+        if (v >= 2.5) return 'no_go';
+        if (v >= 1.5) return 'caution';
+        if (v >= 0.9) return 'advisory';
+        return 'go';
+      case 'temp':
+        if (v >= 125 || v <= 20) return 'no_go';
+        if (v >=  95 || v <= 32) return 'caution';
+        if (v >=  85 || v <= 50) return 'advisory';
+        return 'go';
+      case 'rip':
+        // NWS-published categorical rip current risk: Low / Moderate / High.
+        // Low suppresses the chip (calm day; nothing to say).
+        if (v === 'High')     return 'no_go';
+        if (v === 'Moderate') return 'caution';
+        return null;
+      default:
+        return null;
+    }
+  }
+
+  // Per-event_type icon + short label for the cond-chip row. Severity
+  // → status colour comes from hazardStatus() below (severe=no_go red,
+  // moderate=caution amber). Rip keeps its dedicated 🚩 glyph + value
+  // suffix for backward continuity; the rest are short noun chips.
+  function hazardChip(eventType, severity, value) {
+    const sevText = severity === 'severe' ? '' : '';  // (no extra suffix today)
+    switch (eventType) {
+      case 'rip_current_risk':        return `🚩 Rip ${value || ''}`.trim();
+      case 'sneaker_wave_risk':       return '🌊 Sneaker';
+      case 'high_surf_risk':          return '🌊 Surf';
+      case 'longshore_current_risk':  return '🌀 Longshore';
+      case 'pier_hazard_risk':        return '⚠ Pier';
+      case 'beach_erosion_risk':      return '⛰ Erosion';
+      case 'cold_water_shock_risk':   return '❄ Cold water';
+      case 'shore_break_risk':        return '💥 Shore break';
+      // WMO weather-code cautions (deterministic_wmo source).
+      case 'lightning_status':        return '⚡ Lightning';
+      case 'fog_status':              return '🌫️ Fog';
+      case 'snow_status':             return '🌨️ Snow';
+      case 'heavy_rain_status':       return '🌧 Heavy rain';
+      case 'freezing_precip_status':  return '🥶 Freezing';
+      default: return null;
+    }
+  }
+  // Severity → existing cond-chip status. severe=red, moderate=amber.
+  function hazardStatus(severity) {
+    if (severity === 'severe')   return 'no_go';
+    if (severity === 'moderate') return 'caution';
+    return null;
+  }
+
+  function buildCondChips(c) {
+    const parts = [];
+    // Active hazards from beach_advisory (rip + sneaker + surf + longshore +
+    // pier + erosion + cold + shore_break). Already severity-sorted by RPC.
+    if (Array.isArray(c.hazards) && c.hazards.length > 0) {
+      for (const h of c.hazards) {
+        const label = hazardChip(h.event_type, h.severity, h.value);
+        const st = hazardStatus(h.severity);
+        if (label && st) parts.push(`<span class="cond-chip chip-${st}">${label}</span>`);
+      }
+    }
+    if (c.lowestTideFt != null) {
+      const st = chipStatus('tide', c.lowestTideFt);
+      parts.push(`<span class="cond-chip chip-${st}">🌊 ${c.lowestTideFt}ft</span>`);
+    }
+    if (c.surfFt != null) {
+      const st = chipStatus('surf', c.surfFt / 3.28084);
+      parts.push(`<span class="cond-chip chip-${st}">🏄 ${c.surfFt}ft</span>`);
+    }
+    if (c.avgTemp != null) {
+      const st = chipStatus('temp', c.avgTemp);
+      parts.push(`<span class="cond-chip chip-${st}">🌡 ${Math.round(c.avgTemp)}°</span>`);
+    }
+    if (c.avgWind != null) {
+      const st = chipStatus('wind', c.avgWind);
+      parts.push(`<span class="cond-chip chip-${st}">💨 ${Math.round(c.avgWind)}mph</span>`);
+    }
+    if (c.avgUv != null) {
+      const st = chipStatus('uv', c.avgUv);
+      parts.push(`<span class="cond-chip chip-${st}">☀ UV${Math.round(c.avgUv)}</span>`);
+    }
+    if (c.peakSand != null) {
+      const st = chipStatus('sand', c.peakSand);
+      if (st) parts.push(`<span class="cond-chip chip-${st}">🌶 Sand ${Math.round(c.peakSand)}°</span>`);
+    }
+    if (c.peakAsphalt != null) {
+      const st = chipStatus('asphalt', c.peakAsphalt);
+      if (st) parts.push(`<span class="cond-chip chip-${st}">🛣 Asphalt ${Math.round(c.peakAsphalt)}°</span>`);
+    }
+    if (c.crowdCategory) {
+      const meta = {
+        quiet:       { label: '✌️ Quiet',       st: 'go' },
+        moderate:    { label: '⚖️ Mod',         st: 'advisory' },
+        dog_party:   { label: '🎉 Dog Party',   st: 'go' },
+        too_crowded: { label: '🚫 Too Crowded', st: 'no_go' },
+      }[c.crowdCategory] || { label: c.crowdCategory, st: 'go' };
+      parts.push(`<span class="cond-chip chip-${meta.st}">${meta.label}</span>`);
+    }
+    return parts.join('<span class="cond-chip-sep">·</span>');
+  }
+
+  function getWeatherIcon(summaryWeather, wmoCode) {
+    const map = {
+      sunny:'☀️', partly_cloudy:'⛅', cloudy:'☁️',
+      foggy:'🌫️', rainy:'🌧️', windy:'💨',
+    };
+    if (summaryWeather && map[summaryWeather]) return map[summaryWeather];
+    if (wmoCode == null)  return '';
+    if (wmoCode === 0)    return '☀️';
+    if (wmoCode <= 2)     return '⛅';
+    if (wmoCode === 3)    return '☁️';
+    if (wmoCode <= 48)    return '🌫️';
+    if (wmoCode <= 67)    return '🌧️';
+    if (wmoCode <= 77)    return '🌨️';
+    if (wmoCode <= 82)    return '🌧️';
+    return '⛈️';
+  }
+
+  function getWeatherLabel(summaryWeather, wmoCode) {
+    const labels = {
+      sunny: 'Sunny', partly_cloudy: 'Partly cloudy', cloudy: 'Cloudy',
+      foggy: 'Foggy', rainy: 'Rainy', windy: 'Windy',
+    };
+    if (summaryWeather && labels[summaryWeather]) return labels[summaryWeather];
+    if (wmoCode == null) return '';
+    if (wmoCode === 0)   return 'Clear';
+    if (wmoCode <= 2)    return 'Partly cloudy';
+    if (wmoCode === 3)   return 'Overcast';
+    if (wmoCode <= 48)   return 'Fog';
+    if (wmoCode <= 57)   return 'Drizzle';
+    if (wmoCode <= 67)   return 'Rain';
+    if (wmoCode <= 77)   return 'Snow';
+    if (wmoCode <= 82)   return 'Showers';
+    if (wmoCode <= 86)   return 'Snow showers';
+    if (wmoCode <= 99)   return 'Thunderstorm';
+    return '';
+  }
+
+  function navUrl(c) {
+    if (c.kind === 'dog_park') return `dog-park.html?fid=${c.fid}`;
+    // Carry the selected day forward when the user clicked a non-NOW
+    // pill. beach.html honors ?date= via get_beach_info(p_fid, p_date).
+    // NOW pill omits the param so beach.html uses its default
+    // (current_date) and renders the live-hour signal.
+    const dateQs = selectedDay && selectedDay !== 'now' ? `&date=${selectedDay}` : '';
+    return c.fid
+      ? `beach.html?fid=${c.fid}${dateQs}`
+      : `beach.html?location_id=${c.location_id}${dateQs}`;
+  }
+
+  function navigateToCard(c) {
+    window.location.href = navUrl(c);
+  }
+
+  function renderAmenityStrip(c) {
+    if (amenityFilters.size === 0) return '';
+    const lookup = {
+      parking:   { icon:'🅿️', label:'Parking' },
+      restrooms: { icon:'🚻', label:'Restrooms' },
+      water:     { icon:'💧', label:'Water' },
+      shade:     { icon:'🌳', label:'Shade' },
+      ada:       { icon:'♿', label:'ADA access' },
+    };
+    const dots = [];
+    for (const a of amenityFilters) {
+      const def = lookup[a]; if (!def) continue;
+      const v = c.amenities?.[a];
+      if (v === true) {
+        dots.push(`<span class="amenity-dot match" title="${def.label}: yes"><span class="dot-mark">✓</span>${def.icon}</span>`);
+      } else if (v === false) {
+        dots.push(`<span class="amenity-dot miss" title="${def.label}: no"><span class="dot-mark">×</span>${def.icon}</span>`);
+      } else {
+        dots.push(`<span class="amenity-dot" title="${def.label}: unknown"><span class="dot-mark">?</span>${def.icon}</span>`);
+      }
+    }
+    return `<div class="amenity-strip">${dots.join('')}</div>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function escapeAttr(s) {
+    return escapeHtml(s).replace(/"/g, '&quot;');
+  }
+
+  // ─── Map ────────────────────────────────────────────────────────────
+  function initMap() {
+    if (map) return;
+    map = L.map('map', {
+      zoomControl: true,
+      attributionControl: false,
+      scrollWheelZoom: false,  // less aggressive on a scroll-heavy page
+    });
+    map.on('click', () => { /* tapping the map background clears highlight */
+      activePinId = null;
+      Array.from(document.querySelectorAll('.pin.pin-active'))
+        .forEach(el => el.classList.remove('pin-active'));
+    });
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      // Attribution control disabled above; required attribution still rendered
+      // by the included <a> below the map if/when we add a credit row.
+    }).addTo(map);
+    map.setView([userLat ?? DEFAULT_LAT, userLng ?? DEFAULT_LNG], 11);
+
+    if (userLat != null && userLng != null) {
+      const ui = L.divIcon({ html: `<div class="pin-user"></div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] });
+      userMarker = L.marker([userLat, userLng], { icon: ui, zIndexOffset: 600 }).addTo(map);
+    }
+  }
+
+  function renderPins(cards) {
+    if (!map) return;
+    if (pinsLayer) { map.removeLayer(pinsLayer); pinsLayer = null; }
+    if (!cards.length) {
+      if (userLat != null) map.setView([userLat, userLng], 11);
+      return;
+    }
+    pinsLayer = L.layerGroup().addTo(map);
+    const pts = [];
+    cards.forEach((c, i) => {
+      if (Number.isNaN(c.lat) || Number.isNaN(c.lng)) return;
+      pts.push([c.lat, c.lng]);
+      const isPark = c.kind === 'dog_park';
+      const cls = isPark ? 'pin-park' : `pin-${c.tone}`;
+      const inner = isPark
+        ? `<span class="pin-park-score">${i + 1}</span>`
+        : (c.score != null ? c.score : i + 1);
+      const html = `<div class="pin ${cls}" data-pin-id="${c.id}">${inner}</div>`;
+      const icon = L.divIcon({ html, className: '', iconSize: [34, 34], iconAnchor: [17, 17] });
+      const marker = L.marker([c.lat, c.lng], { icon, riseOnHover: true });
+      marker.on('click', () => onPinClick(c.id));
+      marker.addTo(pinsLayer);
+    });
+    if (userLat != null) pts.push([userLat, userLng]);
+    if (pts.length === 1) {
+      map.setView(pts[0], 12);
+    } else if (pts.length > 1) {
+      const bounds = L.latLngBounds(pts);
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+    }
+  }
+
+  function onPinClick(cardId) {
+    activePinId = cardId;
+    Array.from(document.querySelectorAll('.pin'))
+      .forEach(el => el.classList.toggle('pin-active', el.getAttribute('data-pin-id') === cardId));
+    const card = document.querySelector(`.result-card[data-card-id="${cardId}"]`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('highlight');
+      setTimeout(() => card.classList.remove('highlight'), 1600);
+    }
+  }
+
+  // ─── Filter chip UI sync ────────────────────────────────────────────
+  function syncWantChips() {
+    document.querySelectorAll('#want-chips .chip').forEach(el => {
+      el.classList.toggle('active', wants.has(el.getAttribute('data-want')));
+    });
+  }
+  function syncAmenityChips() {
+    document.querySelectorAll('#amenity-chips .chip').forEach(el => {
+      el.classList.toggle('active', amenityFilters.has(el.getAttribute('data-amenity')));
+    });
+  }
+
+  async function onWantToggle(want) {
+    if (wants.has(want)) wants.delete(want);
+    else                 wants.add(want);
+    // Don't let the user clear ALL want-chips — leave the last one on
+    if (wants.size === 0) wants.add(want);
+    persistWants();
+    syncWantChips();
+    // off/on leash wants are now filtered server-side, so the beach pool
+    // must be re-fetched. dog_park is client-only (parks come from a
+    // separate geo RPC), so just re-rank in that case.
+    if (want === 'off_leash_beach' || want === 'on_leash_beach') {
+      await loadBeaches();
+    }
+    renderCards();
+  }
+  function onAmenityToggle(amenity) {
+    if (amenityFilters.has(amenity)) amenityFilters.delete(amenity);
+    else                              amenityFilters.add(amenity);
+    persistAmenities();
+    syncAmenityChips();
+    renderCards();
+  }
+
+  function onDistanceChange(val) {
+    distanceFilterMi = val === 'any' ? 'any' : parseFloat(val);
+    persistDistance();
+    renderCards();
+  }
+
+  // ─── Day pills ──────────────────────────────────────────────────────
+  // NOW + today + next 6 days. Click → set selectedDay, refetch
+  // beach/dog-park data for that date, re-render. selectedDay='now'
+  // is the live current-hour view (dot indicator on the pill).
+  function buildDayList() {
+    const days = [];
+    days.push({ id: 'now', topLabel: 'LIVE', mainLabel: 'NOW' });
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+    days.push({ id: today, topLabel: 'TODAY', mainLabel: dateNum(today) });
+    for (let i = 1; i <= 6; i++) {
+      const d = new Date(Date.now() + i * 86400000);
+      const iso = d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+      const wk = d.toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }).toUpperCase();
+      days.push({ id: iso, topLabel: wk, mainLabel: dateNum(iso) });
+    }
+    return days;
+  }
+  // "2026-06-07" → "7" (day of month, no leading zero)
+  function dateNum(iso) {
+    return String(parseInt(iso.slice(-2), 10));
+  }
+
+  function renderDayPills() {
+    const wrap = document.getElementById('day-pills');
+    const days = buildDayList();
+    wrap.innerHTML = days.map(d => {
+      const isActive = d.id === selectedDay;
+      const cls = `day-pill${d.id === 'now' ? ' now-pill' : ''}${isActive ? ' active' : ''}`;
+      return `<button type="button" class="${cls}" role="tab"
+                       aria-selected="${isActive}" data-day="${d.id}">
+        <span class="day-pill-label">${d.topLabel}</span>
+        <span class="day-pill-num">${d.mainLabel}</span>
+      </button>`;
+    }).join('');
+    wrap.querySelectorAll('.day-pill').forEach(el => {
+      el.addEventListener('click', () => onDayPick(el.getAttribute('data-day')));
+    });
+  }
+
+  async function onDayPick(dayId) {
+    if (dayId === selectedDay) return;
+    selectedDay = dayId;
+    try { localStorage.setItem(DAY_KEY, dayId); } catch {}
+    renderDayPills();
+    // Hide the "Now at you" strip when the user is looking at a future
+    // day — that widget is about live conditions at the user's location.
+    const nowStrip = document.getElementById('now-strip');
+    if (nowStrip) nowStrip.style.display = dayId === 'now' ? '' : 'none';
+    // Update the results heading to name the day they're viewing
+    updateResultsTitle();
+    // Refetch beach + park data for the new date and re-render.
+    showLoadingSkeletons();
+    await Promise.all([loadBeaches(), loadDogParks()]);
+    renderCards();
+  }
+
+  function updateResultsTitle() {
+    const t = document.getElementById('results-title');
+    if (!t) return;
+    if (selectedDay === 'now') {
+      t.textContent = 'Better picks nearby';
+      return;
+    }
+    const todayISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+    if (selectedDay === todayISO) {
+      t.textContent = "Today's picks";
+      return;
+    }
+    const dt = new Date(selectedDay + 'T12:00:00');
+    const wk = dt.toLocaleDateString('en-US', { weekday: 'long' });
+    t.textContent = `${wk} picks`;
+  }
+
+  function showLoadingSkeletons() {
+    const list = document.getElementById('result-list');
+    if (!list) return;
+    list.innerHTML = Array(4).fill('<div class="skeleton"></div>').join('');
+  }
+
+  // ─── Search ─────────────────────────────────────────────────────────
+  // "Beach, park, or city" → smart server-side search across the FULL
+  // catalog. Two intents run together: (1) name match on beaches + parks
+  // (overriding the leash/amenity/distance chips), (2) geocode the query as
+  // a place → nearby fill. Name matches pin first, then nearby. Debounce is
+  // 350ms (Nominatim is ~1 req/s).
+  let _searchDebounce = null;
+  let _searchSeq = 0;   // guards against out-of-order async responses
+  function onSearchInput(value) {
+    const clear = document.getElementById('search-clear');
+    clear.classList.toggle('visible', !!value);
+    if (_searchDebounce) clearTimeout(_searchDebounce);
+    _searchDebounce = setTimeout(() => {
+      const q = (value || '').trim();
+      searchQuery = q;
+      if (q) runSearch(q);
+      else exitSearch();
+    }, 350);
+  }
+  function clearSearch() {
+    const inp = document.getElementById('search-input');
+    inp.value = '';
+    document.getElementById('search-clear').classList.remove('visible');
+    searchQuery = '';
+    exitSearch();
+    inp.focus();
+  }
+  function exitSearch() {
+    if (!searchMode) return;
+    searchMode = false;
+    searchAnchor = null;
+    _searchHitFids = new Set();
+    loadEverything();   // restore the normal ranked / nearby view
+  }
+
+  function _todayLocal() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  }
+
+  // Forward-geocode the query as a US place (best-effort; null on miss).
+  async function geocodePlace(q) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=us&format=json&limit=1`,
+        { headers: { 'User-Agent': 'DogBeachScout/1.0' } });
+      const data = await res.json();
+      if (!data || !data[0]) return null;
+      return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    } catch { return null; }
+  }
+
+  async function fetchBeachRows({ q = null, lat = null, lng = null, limit }) {
+    const date = selectedDay === 'now' ? _todayLocal() : selectedDay;
+    const params = new URLSearchParams({ date, scored: 'false', limit: String(limit) });
+    if (q) params.set('q', q);
+    if (lat != null && lng != null) { params.set('lat', String(lat)); params.set('lng', String(lng)); }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/get-beaches-find?${params}`,
+        { headers: { 'Authorization': `Bearer ${ANON_KEY}` } });
+      const data = await res.json();
+      return Array.isArray(data.beaches) ? data.beaches : [];
+    } catch { return []; }
+  }
+
+  async function fetchParkRows({ q = null, lat = null, lng = null, limit }) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/nearest_dog_parks`, {
+        method: 'POST',
+        headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          p_lat: lat, p_lng: lng, p_limit: limit, p_state: null,
+          p_date: selectedDay === 'now' ? null : selectedDay, p_query: q,
+        }),
+      });
+      if (!res.ok) return [];
+      const rows = await res.json();
+      return Array.isArray(rows) ? rows : [];
+    } catch { return []; }
+  }
+
+  function _dedupBy(rows, keyFn) {
+    const seen = new Set(); const out = [];
+    for (const r of rows) {
+      const k = keyFn(r);
+      if (k == null || seen.has(k)) continue;
+      seen.add(k); out.push(r);
+    }
+    return out;
+  }
+
+  async function runSearch(q) {
+    const seq = ++_searchSeq;
+    searchMode = true;
+    showLoadingSkeletons();
+
+    // Geocode first so the distance anchor for name matches is the searched
+    // place when the user has no location of their own (e.g. "Coronado" →
+    // distances measured from Coronado, so the actual Coronado beaches lead).
+    const place = await geocodePlace(q);
+    if (seq !== _searchSeq) return;
+    searchAnchor = place;
+    const anchor = (userLat != null && userLng != null)
+      ? { lat: userLat, lng: userLng } : place;
+
+    const [nameBeaches, nameParks] = await Promise.all([
+      fetchBeachRows({ q, lat: anchor?.lat ?? null, lng: anchor?.lng ?? null, limit: 80 }),
+      fetchParkRows({ q, lat: anchor?.lat ?? null, lng: anchor?.lng ?? null, limit: 80 }),
+    ]);
+    if (seq !== _searchSeq) return;   // a newer keystroke superseded us
+
+    let nearbyBeaches = [], nearbyParks = [];
+    if (place) {
+      [nearbyBeaches, nearbyParks] = await Promise.all([
+        fetchBeachRows({ lat: place.lat, lng: place.lng, limit: 20 }),
+        fetchParkRows({ lat: place.lat, lng: place.lng, limit: 20 }),
+      ]);
+      if (seq !== _searchSeq) return;
+    }
+
+    // Tag name matches so buildRanked pins them first.
+    _searchHitFids = new Set();
+    for (const b of nameBeaches) _searchHitFids.add(`b:${b.arena_group_id}`);
+    for (const p of nameParks)   _searchHitFids.add(`p:${p.fid}`);
+
+    // Name matches first (kept by dedup's first-wins), then nearby fill.
+    beachResults  = _dedupBy([...nameBeaches, ...nearbyBeaches], b => b.arena_group_id ?? b.location_id);
+    dogParkResults = _dedupBy([...nameParks, ...nearbyParks],   p => p.fid);
+
+    renderCards();
+  }
+
+  // ─── Directions sheet ───────────────────────────────────────────────
+  let dirMap = null, dirRoute = null, dirMarkers = null;
+  async function openDirections(card) {
+    const lat = card.lat, lng = card.lng;
+    document.getElementById('dir-beach').textContent = card.name;
+    const dist = card.distanceMi != null ? `${card.distanceMi.toFixed(1)} mi` : '';
+    document.getElementById('dir-meta').textContent = dist;
+    document.getElementById('dir-overlay').classList.add('open');
+    document.getElementById('dir-sheet').classList.add('open');
+
+    if (!dirMap) {
+      dirMap = L.map('dir-map', { zoomControl: true, attributionControl: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', { maxZoom: 19 })
+        .addTo(dirMap);
+    }
+    if (dirRoute)   { dirMap.removeLayer(dirRoute);   dirRoute   = null; }
+    if (dirMarkers) { dirMap.removeLayer(dirMarkers); dirMarkers = null; }
+    dirMarkers = L.layerGroup().addTo(dirMap);
+
+    const beachIcon = L.divIcon({
+      html: `<div class="pin pin-${card.kind === 'dog_park' ? 'park' : (card.tone || 'unk')}">${card.kind === 'dog_park' ? '★' : (card.score ?? '•')}</div>`,
+      className: '', iconSize: [34, 34], iconAnchor: [17, 17],
+    });
+    L.marker([lat, lng], { icon: beachIcon }).addTo(dirMarkers);
+
+    if (userLat != null) {
+      const userIcon = L.divIcon({ html: `<div class="pin-user"></div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] });
+      L.marker([userLat, userLng], { icon: userIcon }).addTo(dirMarkers);
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${userLng},${userLat};${lng},${lat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.routes?.[0]) {
+          dirRoute = L.geoJSON(data.routes[0].geometry, {
+            style: { color: '#1d4ed8', weight: 4, opacity: 0.85 },
+          }).addTo(dirMap);
+          dirMap.fitBounds(dirRoute.getBounds(), { padding: [28, 28] });
+        } else { dirMap.setView([lat, lng], 13); }
+      } catch { dirMap.setView([lat, lng], 13); }
+    } else {
+      dirMap.setView([lat, lng], 13);
+    }
+    setTimeout(() => dirMap.invalidateSize(), 60);
+  }
+
+  function closeDirections() {
+    document.getElementById('dir-overlay').classList.remove('open');
+    document.getElementById('dir-sheet').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDirections();
+  });
+
+  // ─── Orchestrator ───────────────────────────────────────────────────
+  async function loadEverything() {
+    // While a search is active, search owns the result set — any refresh
+    // trigger (day pill, chip toggle, location update) re-runs the search
+    // with the current selectedDay rather than reverting to the ranked view.
+    if (searchMode && searchQuery) { await runSearch(searchQuery); return; }
+    // Parallel: beach list, dog-park list, user-coord weather
+    await Promise.all([
+      loadBeaches(),
+      loadDogParks(),
+      loadNowAtUser(),
+    ]);
+    initMap();
+    if (userMarker) { try { map.removeLayer(userMarker); } catch {} userMarker = null; }
+    if (userLat != null) {
+      const ui = L.divIcon({ html: `<div class="pin-user"></div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] });
+      userMarker = L.marker([userLat, userLng], { icon: ui, zIndexOffset: 600 }).addTo(map);
+    }
+    renderCards();
+  }
+
+  // ─── Boot ───────────────────────────────────────────────────────────
+  // Wire chips + day pills + selects
+  syncWantChips();
+  syncAmenityChips();
+  renderDayPills();
+  updateResultsTitle();
+  // If the user landed on a non-NOW day (persisted), hide the live
+  // weather strip up front so the page renders correctly even before
+  // the first fetch completes.
+  if (selectedDay !== 'now') {
+    const ns = document.getElementById('now-strip');
+    if (ns) ns.style.display = 'none';
+  }
+  document.getElementById('dist-select').value =
+    distanceFilterMi === 'any' ? 'any' : String(distanceFilterMi);
+
+  document.querySelectorAll('#want-chips .chip').forEach(el => {
+    el.addEventListener('click', () => onWantToggle(el.getAttribute('data-want')));
+  });
+  document.querySelectorAll('#amenity-chips .chip').forEach(el => {
+    el.addEventListener('click', () => onAmenityToggle(el.getAttribute('data-amenity')));
+  });
+  document.getElementById('search-input').addEventListener('input', e => onSearchInput(e.target.value));
+
+  // Hydrate location → fetch
+  if (DEMO_MODE) {
+    // Pinned location: skip the cache (and never write it) and the geo prompt.
+    document.body.classList.add('demo');
+    setUserLocation(DEMO_LAT, DEMO_LNG, DEMO_LABEL);
+    loadEverything();
+  } else if (hydrateLocationFromCache()) {
+    loadEverything();
+  } else {
+    requestGeolocation();
+  }
+</script>
+
+<script>
+  // Scout answers from the whole scored dataset on this page, not anchored
+  // to whichever beach currently ranks #1.
+  window.CHAT_CONFIG = {
+    crossBeach: true,
+    // Scope Scout to exactly the beaches currently on screen (nearest-N to
+    // the searched location, post amenity/leash filter) — not the whole
+    // nationwide catalog. Re-evaluates per question so it always matches
+    // what's rendered at ask-time.
+    getLocationIds: () => lastRenderedCards
+      .filter(c => c.kind === 'beach' && c.location_id)
+      .map(c => c.location_id),
+    placeholder: 'Which beach is best this weekend?',
+  };
+</script>
+<script src="src/chat.js"></script>
+</body>
+</html>

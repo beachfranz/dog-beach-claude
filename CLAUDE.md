@@ -142,9 +142,11 @@ dog-beach-claude/
 
 ### RLS
 
-- Anon: SELECT-only on `beaches_gold`, `beach_dog_policy`, `beach_day_hourly_scores`, `beach_day_recommendations`.
-- All other tables blocked to anon.
-- Edge functions use the service role key and bypass RLS.
+- **Anon/authenticated: read-only.** No INSERT/UPDATE/DELETE on any public table (`20261203c_security_lockdown_anon_writes.sql`; default privileges keep it that way for new tables). Most catalog tables are anon-readable (RLS off, SELECT granted) — public by design. PII/ops tables (`subscribers`, `subscriber_locations`, `notification_log`, `chat_rate_limits`, `admin_rate_limits`, `admin_audit`, `refresh_errors`) have RLS on with no anon policy.
+- **SECURITY DEFINER functions are NOT anon-executable** except the consumer RPC closure (`get_beach_info`, `get_beach_advisories`, curate read RPCs, …). New SECURITY DEFINER functions still default to PUBLIC EXECUTE — every migration that creates one must `REVOKE EXECUTE … FROM PUBLIC, anon, authenticated` (or GRANT to anon deliberately if a page calls it).
+- **Never write from the browser with the anon key.** Admin writes go through `admin-*` edge functions with `x-admin-secret`.
+- Edge functions use the service role key and bypass RLS. `spatial_ref_sys` (owned by `supabase_admin`) is the one table we can't lock.
+- Prior to 2026-12-03 108 tables were anon-WRITABLE — the earlier "all other tables blocked to anon" claim here was false.
 
 ### `operators` — single unified table (Phase 5a, 2026-06-04)
 

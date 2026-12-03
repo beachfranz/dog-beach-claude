@@ -1183,15 +1183,11 @@ function renderHourlyBarsV2(p, nowH) {
   //    best_window_v2_start/end (the day's overall peak; remaining-
   //    from-now doesn't apply when "now" isn't on this date).
   const _isToday = window.__beachIsToday !== false;
-  let bestStart = null, bestEnd = null;
-  if (_isToday) {
-    const remaining = _bestWindowFromNowV2(hours, nowH);
-    bestStart = remaining?.startHour ?? null;
-    bestEnd   = remaining?.endHour ?? null;
-  } else if (p.best_window_v2_start != null && p.best_window_v2_end != null) {
-    bestStart = p.best_window_v2_start;
-    bestEnd   = p.best_window_v2_end;
-  }
+  // Window comes from the same score_v3 the bars display (headline +
+  // Scout use _chartBestWindow too, so all three agree).
+  const _win = _chartBestWindow(hours, nowH);
+  const bestStart = _win?.startHour ?? null;
+  const bestEnd   = _win?.endHour ?? null;
   // ── v3 advisory-driven decomposition ──────────────────────────────
   // Positives: amenities (excl. ADA, dropped in v3) + dog access + CAPPED
   // weather (pos_weather = least(22, temp+wind+sky)) + short-drive.
@@ -1377,6 +1373,8 @@ async function _fetchBeachHourlyV2(fid) {
     })();
     const body = { p_fid: parseInt(fid, 10) };
     if (userLoc) { body.p_user_lat = userLoc.lat; body.p_user_lng = userLoc.lng; }
+    // Future-day pill: chart must show THAT day's hours, not today's.
+    if (dateFromQs && /^\d{4}-\d{2}-\d{2}$/.test(dateFromQs)) body.p_date = dateFromQs;
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/compute_beach_hourly_v2`, {
       method: 'POST',
       headers: {
@@ -1434,20 +1432,13 @@ function applyBeachHourlyV2(payload, todayRec) {
       headlineEl.textContent = reopenLabel
         ? `${verbNow} — reopens ${reopenLabel}`
         : verbRest;
-    } else if (todayRec?.best_window_label) {
-      // Two modes:
-      //  TODAY → recompute remaining-from-now (so a 10am view of a
-      //    passed window correctly says "Today's window has passed",
-      //    not a stale label).
-      //  FUTURE DAY → use stored full-day best_window_label (passed in
-      //    via todayRec; the SQL fn already wrote the day's peak).
-      const isToday = window.__beachIsToday !== false;
-      if (isToday) {
-        const remaining = _bestWindowFromNowV2(hours, nowH);
-        headlineEl.textContent = remaining?.label || "Today's window has passed";
-      } else {
-        headlineEl.textContent = todayRec.best_window_label;
-      }
+    } else if (_chartBestWindow(hours, nowH)) {
+      // Window picked from the chart's own score_v3 (TODAY → remaining
+      // from now; FUTURE DAY → full day). The stored best_window_label is
+      // v2-scored and disagreed with the bars (Franz 2026-12-03).
+      headlineEl.textContent = _chartBestWindow(hours, nowH).label;
+    } else if (window.__beachIsToday !== false && todayRec?.best_window_label) {
+      headlineEl.textContent = "Today's window has passed";
     } else {
       // No v2 window picked. Distinguish "closed all day" from "open but mediocre".
       const anyOpen = hours.some(h => !h.is_closed);
@@ -1530,14 +1521,24 @@ function _bestWindowFromNowV2Hours(hours, fromHour) {
 // forward. Returns { label, startHour, endHour, avgScore } or null when
 // no qualifying run of length >= 2 exists. Mirrors the SQL
 // _find_best_window_v2 picker but operates on the per-hour payload.
+// Best window for the chart payload in view: TODAY → remaining from now,
+// FUTURE DAY → whole day. Single source for headline, 🐶 markers, Scout.
+function _chartBestWindow(hours, nowH) {
+  const isToday = window.__beachIsToday !== false;
+  return _bestWindowFromNowV2(hours, isToday ? nowH : 0);
+}
+
 function _bestWindowFromNowV2(hours, fromHour) {
   if (!Array.isArray(hours) || hours.length === 0) return null;
+  // Rank on score_v3 — the value the bars display. (Was v2 `score`,
+  // which peaks at different hours when advisories are active.)
+  const sc = h => Number(h.score_v3 ?? h.score);
   const eligible = hours
     .filter(h =>
       typeof h.local_hour === 'number'
       && h.local_hour >= fromHour
       && h.is_closed !== true
-      && Number.isFinite(Number(h.score)))
+      && Number.isFinite(sc(h)))
     .sort((a, b) => a.local_hour - b.local_hour);
   if (eligible.length < 2) return null;
 
@@ -1562,12 +1563,12 @@ function _bestWindowFromNowV2(hours, fromHour) {
   let best = null;
   for (const run of runs) {
     if (run.length <= MAX_LEN) {
-      const avg = run.reduce((s, h) => s + Number(h.score), 0) / run.length;
+      const avg = run.reduce((s, h) => s + sc(h), 0) / run.length;
       if (!best || avg > best.avg) best = { slice: run, avg };
     } else {
       for (let i = 0; i + MAX_LEN <= run.length; i++) {
         const slice = run.slice(i, i + MAX_LEN);
-        const avg = slice.reduce((s, h) => s + Number(h.score), 0) / slice.length;
+        const avg = slice.reduce((s, h) => s + sc(h), 0) / slice.length;
         if (!best || avg > best.avg) best = { slice, avg };
       }
     }
@@ -1825,7 +1826,9 @@ function render(data, beachFid) {
   // v1-derived headline with the v2 best window when available.
   // Stash beach tz so applyBeachHourlyV2 can compute beach-local "now".
   window.__beachTimezone = beach.timezone || 'America/Los_Angeles';
-  _fetchBeachHourlyV2(beachFid).then(payload => {
+  // Promise stashed so loadScoutBlurb can anchor on the same window.
+  window.__beachHourlyV2Promise = _fetchBeachHourlyV2(beachFid);
+  window.__beachHourlyV2Promise.then(payload => {
     if (payload && !payload.error) applyBeachHourlyV2(payload, data.today);
   });
 
@@ -4038,8 +4041,15 @@ async function loadScoutBlurb(beach, today, dogPolicy, hoursToday, amenities) {
   //    semantics when the date isn't today).
   const _isTodayScout = window.__beachIsToday !== false;
   const nowH_scout = _currentLocalHour(beach?.timezone) ?? new Date().getHours();
+  // Prefer the chart's score_v3 window so blurb == headline == bars.
+  let chartPayload = null;
+  try { chartPayload = await window.__beachHourlyV2Promise; } catch {}
+  const chartWin = (chartPayload && !chartPayload.error)
+    ? _chartBestWindow(chartPayload.hours || [], nowH_scout) : null;
   let windowLabel;
-  if (_isTodayScout) {
+  if (chartWin) {
+    windowLabel = chartWin.label;
+  } else if (_isTodayScout) {
     const remainingScout = _bestWindowFromNowV2Hours(hoursToday || [], nowH_scout);
     windowLabel = remainingScout?.label || today.best_window_label || 'today';
   } else {

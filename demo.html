@@ -1053,6 +1053,7 @@
   // no geolocation, location pinned to ZIP 92646 (Huntington Beach), and only
   // places that have a hero photo. Does NOT track find.html changes.
   const DEMO_MODE  = true;
+  const NOT_OFF_LEASH_FIDS = new Set([6098, 8339]);  // Little Corona Del Mar — data wrongly flags off-leash
   const DEMO_LAT   = 33.6687;    // ZIP 92646 centroid (Nominatim)
   const DEMO_LNG   = -117.9679;
   const DEMO_LABEL = 'ZIP 92646';
@@ -1894,8 +1895,9 @@
       // icon + short label via hazardChip(). Sorted severe → moderate
       // by the RPC. Includes rip_current_risk; render dedupes it.
       hazards: Array.isArray(b.hazards) ? b.hazards : [],
-      hasOffLeash: b.has_off_leash === true,
-      hasOnLeash:  b.has_on_leash === true,
+      // Hard-coded override: Little Corona Del Mar (fids 6098, 8339) is on-leash, NOT off-leash.
+      hasOffLeash: b.has_off_leash === true && !NOT_OFF_LEASH_FIDS.has(Number(b.arena_group_id)),
+      hasOnLeash:  b.has_on_leash === true || NOT_OFF_LEASH_FIDS.has(Number(b.arena_group_id)),
       // Condition-chip inputs (mirror index.html's day-card chips,
       // with UV + sand + asphalt + surf added per 2026-06-10 redesign).
       // Surface chips only render when peak crosses an advisory band;

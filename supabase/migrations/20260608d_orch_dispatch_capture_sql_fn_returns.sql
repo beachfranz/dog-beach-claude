@@ -42,7 +42,7 @@ BEGIN
         'Content-Type',    'application/json',
         'Authorization',   'Bearer sb_publishable_lAg7YdZ3w7S5fN8jgiExKQ_3-KtW3xk',
         'apikey',          'sb_publishable_lAg7YdZ3w7S5fN8jgiExKQ_3-KtW3xk',
-        'x-admin-secret',  '8JMgk1BEGN0FiEJiivP9_34w-dTJzKTu'
+        'x-admin-secret',  'REDACTED_rotated_2026-12-03_see_public._admin_secret'
       ),
       body := v_job.worker_payload,
       timeout_milliseconds := 600000

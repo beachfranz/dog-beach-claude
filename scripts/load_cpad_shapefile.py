@@ -27,7 +27,7 @@ from pyproj import Transformer
 
 SUPABASE_URL = "https://ehlzbwtrsxaaukurekau.supabase.co"
 ANON_KEY     = "sb_publishable_lAg7YdZ3w7S5fN8jgiExKQ_3-KtW3xk"
-ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "8JMgk1BEGN0FiEJiivP9_34w-dTJzKTu")
+ADMIN_SECRET = os.environ["ADMIN_SECRET"]  # scripts/pipeline/.env
 ENDPOINT     = f"{SUPABASE_URL}/functions/v1/admin-load-cpad-batch"
 
 DEFAULT_SHP = Path(r"C:\Users\beach\Downloads\cpad_release_2025b\CPAD_Release_2025b\CPAD_2025b_Units\CPAD_2025b_Units")
